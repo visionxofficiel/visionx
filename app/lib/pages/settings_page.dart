@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../core/formatters.dart';
 import '../core/theme.dart';
 import '../data/app_store.dart';
+import '../data/cloud_sync.dart';
 import '../widgets/common.dart';
 import '../widgets/forms.dart';
 
@@ -25,6 +26,7 @@ class _SettingsPageState extends State<SettingsPage> {
   late final TextEditingController _taxId;
   late final TextEditingController _footerNote;
   late final TextEditingController _exchangeRate;
+  bool _cloudBusy = false;
 
   @override
   void initState() {
@@ -60,6 +62,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<AppStore>();
+    final cloud = context.watch<CloudSync>();
     final settings = store.settings;
     final theme = Theme.of(context);
     final records = store.clients.length +
@@ -366,7 +369,7 @@ class _SettingsPageState extends State<SettingsPage> {
               const SectionTitle(
                 title: 'Données & sauvegarde',
                 subtitle:
-                    'Toutes les données restent sur cet appareil. Exportez régulièrement une copie.',
+                    'Les données sont conservées localement et peuvent être synchronisées avec Supabase.',
               ),
               const SizedBox(height: 14),
               ResponsiveGrid(
@@ -410,6 +413,122 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   ),
                 ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SectionTitle(
+                title: 'Base de données Supabase',
+                subtitle:
+                    'Synchronisation cloud protégée par Supabase Auth et les règles RLS.',
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: _cloudColor(cloud).withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      _cloudIcon(cloud),
+                      color: _cloudColor(cloud),
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          cloud.statusLabel,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          cloud.isAuthenticated
+                              ? 'Compte : ${cloud.currentEmail ?? '—'}'
+                              : 'Le logiciel fonctionne en local. Connectez un compte Supabase pour synchroniser plusieurs appareils.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        if (store.lastCloudSync != null) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            'Dernière synchronisation : ${formatDateTime(store.lastCloudSync!)}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                        if (cloud.lastError != null) ...[
+                          const SizedBox(height: 5),
+                          Text(
+                            cloud.lastError!,
+                            style: const TextStyle(
+                              color: AppColors.rose,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (cloud.isAuthenticated)
+                    FilledButton.icon(
+                      onPressed:
+                          _cloudBusy ? null : () => _syncCloud(context),
+                      icon: const Icon(Icons.sync_rounded, size: 18),
+                      label: const Text('Synchroniser maintenant'),
+                    ),
+                  if (!cloud.isAuthenticated)
+                    FilledButton.icon(
+                      onPressed:
+                          _cloudBusy ? null : () => _connectCloud(context),
+                      icon: const Icon(Icons.cloud_upload_rounded, size: 18),
+                      label: const Text('Connecter'),
+                    ),
+                  if (cloud.isAuthenticated)
+                    OutlinedButton.icon(
+                      onPressed:
+                          _cloudBusy ? null : () => _disconnectCloud(context),
+                      icon: const Icon(Icons.cloud_off_rounded, size: 18),
+                      label: const Text('Déconnecter'),
+                    ),
+                  if (_cloudBusy)
+                    const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2.2),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              InfoBanner(
+                message:
+                    'Les comptes cloud utilisent l’adresse <identifiant>@visionx.app (ex. dg@visionx.app). Le script supabase/setup.sql crée les comptes et protège les données.',
+                icon: Icons.lock_outline_rounded,
+                color: AppColors.primary,
               ),
             ],
           ),
@@ -640,6 +759,148 @@ class _SettingsPageState extends State<SettingsPage> {
     );
     if (!confirmed || !context.mounted) return;
     await context.read<AppStore>().factoryReset();
+  }
+
+  IconData _cloudIcon(CloudSync cloud) => switch (cloud.state) {
+        CloudState.online => Icons.cloud_done_rounded,
+        CloudState.connecting => Icons.cloud_sync_rounded,
+        CloudState.error => Icons.cloud_off_rounded,
+        CloudState.disabled => Icons.cloud_off_rounded,
+        CloudState.offline => Icons.cloud_queue_rounded,
+      };
+
+  Color _cloudColor(CloudSync cloud) => switch (cloud.state) {
+        CloudState.online => AppColors.teal,
+        CloudState.connecting => AppColors.amber,
+        CloudState.error => AppColors.rose,
+        CloudState.disabled => AppColors.slate,
+        CloudState.offline => AppColors.blue,
+      };
+
+  Future<void> _syncCloud(BuildContext context) async {
+    final store = context.read<AppStore>();
+    setState(() => _cloudBusy = true);
+    await store.syncCloudNow();
+    if (!context.mounted) return;
+    setState(() => _cloudBusy = false);
+    final error = store.lastCloudError;
+    showAppSnack(
+      context,
+      error == null ? 'Synchronisation terminée.' : 'Synchronisation impossible : $error',
+      error: error != null,
+    );
+  }
+
+  Future<void> _disconnectCloud(BuildContext context) async {
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Déconnecter le cloud',
+      message:
+          'Les données restent sur cet appareil. La synchronisation automatique sera arrêtée jusqu’à la prochaine connexion.',
+      confirmLabel: 'Déconnecter',
+      destructive: false,
+    );
+    if (!confirmed || !context.mounted) return;
+    setState(() => _cloudBusy = true);
+    await context.read<AppStore>().disconnectCloud();
+    if (!context.mounted) return;
+    setState(() => _cloudBusy = false);
+    showAppSnack(context, 'Cloud déconnecté. Mode local actif.');
+  }
+
+  Future<void> _connectCloud(BuildContext context) async {
+    final store = context.read<AppStore>();
+    final emailController = TextEditingController(
+      text: store.cloudSuggestedEmail,
+    );
+    final passwordController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final result = await showDialog<({String email, String password})>(
+      context: context,
+      builder: (dialogContext) => AppDialog(
+        title: 'Connecter Supabase',
+        subtitle:
+            'Utilisez un compte cloud créé par le script supabase/setup.sql. La session sera mémorisée sur cet appareil.',
+        maxWidth: 540,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Annuler'),
+          ),
+          FilledButton.icon(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.of(dialogContext).pop(
+                  (
+                    email: emailController.text.trim(),
+                    password: passwordController.text,
+                  ),
+                );
+              }
+            },
+            icon: const Icon(Icons.cloud_upload_rounded, size: 18),
+            label: const Text('Se connecter'),
+          ),
+        ],
+        child: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Email Supabase *',
+                  prefixIcon: Icon(Icons.alternate_email_rounded),
+                ),
+                validator: (value) {
+                  final text = value?.trim() ?? '';
+                  if (text.isEmpty || !text.contains('@')) {
+                    return 'Indiquez l’email du compte Supabase.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Mot de passe *',
+                  prefixIcon: Icon(Icons.lock_outline_rounded),
+                ),
+                validator: (value) =>
+                    (value ?? '').isEmpty ? 'Indiquez le mot de passe.' : null,
+              ),
+              const SizedBox(height: 12),
+              const InfoBanner(
+                message:
+                    'Comptes par défaut : dg, caisse, travaux, secretariat, communication — email <identifiant>@visionx.app. Modifiez les mots de passe après la première connexion.',
+                icon: Icons.info_outline_rounded,
+                color: AppColors.primary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    emailController.dispose();
+    passwordController.dispose();
+    if (result == null || !mounted) return;
+    setState(() => _cloudBusy = true);
+    final ok = await store.connectCloud(result.email, result.password);
+    if (!context.mounted) return;
+    setState(() => _cloudBusy = false);
+    showAppSnack(
+      context,
+      ok
+          ? 'Cloud connecté et données synchronisées.'
+          : (CloudSync.instance.lastError ??
+              'Connexion Supabase impossible.'),
+      error: !ok,
+    );
   }
 }
 

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
 import '../data/app_store.dart';
+import '../data/cloud_sync.dart';
 import '../models/models.dart';
 import '../pages/audit_page.dart';
 import '../pages/cash_page.dart';
@@ -100,6 +101,7 @@ class _AppShellState extends State<AppShell> {
           : AppBar(
               title: Text(title),
               actions: [
+                _CloudButton(onTap: () => _go(12)),
                 const _ThemeButton(),
                 const SizedBox(width: 4),
                 IconButton(
@@ -145,6 +147,49 @@ class _AppShellState extends State<AppShell> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CloudButton extends StatelessWidget {
+  const _CloudButton({this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cloud = context.watch<CloudSync>();
+    final (icon, color, label) = switch (cloud.state) {
+      CloudState.online => (
+          Icons.cloud_done_rounded,
+          AppColors.teal,
+          'Cloud synchronisé',
+        ),
+      CloudState.connecting => (
+          Icons.cloud_sync_rounded,
+          AppColors.amber,
+          'Connexion au cloud…',
+        ),
+      CloudState.error => (
+          Icons.cloud_off_rounded,
+          AppColors.rose,
+          cloud.lastError ?? 'Cloud indisponible',
+        ),
+      CloudState.disabled => (
+          Icons.cloud_off_rounded,
+          Colors.white38,
+          'Supabase non configuré',
+        ),
+      CloudState.offline => (
+          Icons.cloud_queue_rounded,
+          Colors.white38,
+          'Cloud non connecté',
+        ),
+    };
+    return IconButton(
+      tooltip: '$label — Paramètres',
+      onPressed: onTap,
+      icon: Icon(icon, color: color, size: 20),
     );
   }
 }
@@ -322,6 +367,7 @@ class _Sidebar extends StatelessWidget {
                     ],
                   ),
                 ),
+                _CloudButton(onTap: () => onSelect(12)),
                 const _ThemeButton(),
                 IconButton(
                   tooltip: 'Se déconnecter',

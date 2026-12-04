@@ -1,4 +1,4 @@
-name: VisionX App — APK Android + Web
+name: VisionX — Web, Android, Windows, Linux et iOS
 
 on:
   push:
@@ -8,14 +8,55 @@ on:
     paths:
       - 'app/**'
       - '.github/workflows/visionx-app.yml'
+      - 'index.html'
+      - 'style.css'
+      - 'script.js'
+      - 'ads.txt'
+      - '.nojekyll'
+      - 'assets/**'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build:
-    name: Analyse, tests et builds VisionX
+  quality:
+    name: Analyse et tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v5
+
+      - name: Installer Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Installer Flutter 3.44.4
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.4'
+          cache: true
+
+      - name: Installer les dépendances
+        run: flutter pub get
+
+      - name: Analyser le code
+        run: flutter analyze
+
+      - name: Exécuter les tests métier
+        run: flutter test
+
+  android:
+    name: APK Android
+    needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -32,35 +73,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Installer Flutter
+      - name: Installer Flutter 3.44.4
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: '3.44.4'
           cache: true
 
-      - name: Vérifier la version de Flutter
-        run: flutter --version
-
       - name: Installer les dépendances
         run: flutter pub get
 
-      - name: Analyser le code
-        run: flutter analyze
-
-      - name: Exécuter les tests métier
-        run: flutter test
-
-      - name: Construire l’APK release universel
+      - name: Construire l’APK universel
         run: flutter build apk --release
 
       - name: Construire les APK par architecture
         run: flutter build apk --release --split-per-abi
 
-      - name: Construire l’application Web
-        run: flutter build web --release
-
-      - name: Publier les APK dans les artefacts
+      - name: Publier les APK
         uses: actions/upload-artifact@v4
         with:
           name: visionx-apk
@@ -72,23 +101,210 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publier le site Web dans les artefacts
+  web:
+    name: Site & application Web (GitHub Pages)
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v5
+
+      - name: Installer Flutter 3.44.4
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.4'
+          cache: true
+
+      - name: Installer les dépendances
+        working-directory: app
+        run: flutter pub get
+
+      - name: Construire l’application Web
+        working-directory: app
+        run: flutter build web --release --base-href "/${{ github.event.repository.name }}/app/"
+
+      - name: Composer le site statique et l’application
+        run: |
+          mkdir -p _site/app
+          cp index.html style.css script.js _site/
+          cp ads.txt _site/ 2>/dev/null || true
+          cp .nojekyll _site/ 2>/dev/null || true
+          cp -r assets _site/
+          cp -r app/build/web/. _site/app/
+          (cd app/build/web && zip -r ../../../visionx-web.zip .)
+
+      - name: Publier l’archive Web
         uses: actions/upload-artifact@v4
         with:
           name: visionx-web
-          path: app/build/web
+          path: visionx-web.zip
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publier une release GitHub avec les APK
+      - name: Préparer GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Déployer sur GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  windows:
+    name: Application Windows
+    needs: quality
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v5
+
+      - name: Installer Flutter 3.44.4
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.4'
+          cache: true
+
+      - name: Installer les dépendances
+        run: flutter pub get
+
+      - name: Construire l’application Windows
+        run: flutter build windows --release
+
+      - name: Créer l’archive Windows
+        shell: pwsh
+        run: |
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath ../visionx-windows.zip -Force
+
+      - name: Publier l’archive Windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: visionx-windows
+          path: visionx-windows.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  linux:
+    name: Application Linux (Ubuntu)
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v5
+
+      - name: Installer les dépendances système
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev
+
+      - name: Installer Flutter 3.44.4
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.4'
+          cache: true
+
+      - name: Installer les dépendances
+        run: flutter pub get
+
+      - name: Construire l’application Linux
+        run: flutter build linux --release
+
+      - name: Créer l’archive Linux
+        run: tar -czf ../visionx-linux.tar.gz -C build/linux/x64/release bundle
+
+      - name: Publier l’archive Linux
+        uses: actions/upload-artifact@v4
+        with:
+          name: visionx-linux
+          path: visionx-linux.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
+  ios:
+    name: Application iOS (iPhone, non signée)
+    needs: quality
+    runs-on: macos-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v5
+
+      - name: Installer Flutter 3.44.4
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.4'
+          cache: true
+
+      - name: Installer les dépendances
+        run: flutter pub get
+
+      - name: Construire l’application iOS sans signature
+        run: flutter build ios --release --no-codesign
+
+      - name: Créer l’archive iOS
+        run: |
+          cd build/ios/iphoneos
+          zip -r ../../../../visionx-ios-unsigned.zip Runner.app
+
+      - name: Publier l’archive iOS
+        uses: actions/upload-artifact@v4
+        with:
+          name: visionx-ios-unsigned
+          path: visionx-ios-unsigned.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publication de la release
+    needs: [android, web, windows, linux, ios]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+
+    steps:
+      - name: Récupérer les artefacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: visionx-*
+          path: release
+          merge-multiple: true
+
+      - name: Créer ou remplacer la release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete visionx-app-latest --yes --cleanup-tag || true
-          gh release create visionx-app-latest \
-            build/app/outputs/flutter-apk/app-release.apk \
-            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
-            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
-            build/app/outputs/flutter-apk/app-x86_64-release.apk \
-            --title "VisionX — Application Android" \
-            --notes "APK générés automatiquement par GitHub Actions (analyse, tests métier, build release). Le build Web est disponible dans les artefacts du workflow."
+          gh release delete visionx-latest --yes --cleanup-tag || true
+          gh release create visionx-latest release/* \
+            --title "VisionX — Applications et site" \
+            --notes "Artifacts générés automatiquement : APK Android, application Web, Windows, Linux (Ubuntu) et iOS non signée. Le site et l'application Web sont publiés sur GitHub Pages."

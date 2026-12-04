@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/formatters.dart';
 import '../core/security.dart';
 import '../models/models.dart';
+import 'cloud_sync.dart';
 import 'seed_data.dart';
 
 class ChartPoint {
@@ -75,12 +76,23 @@ class AppStore extends ChangeNotifier {
 
   AppUser? currentUser;
   Timer? _saveTimer;
+  Timer? _cloudTimer;
+  bool _cloudPushInFlight = false;
+  DateTime _updatedAt = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime? lastCloudSync;
+  String? lastCloudError;
+
+  bool get cloudReady => CloudSync.instance.isReady;
+  bool get cloudConnected => CloudSync.instance.isAuthenticated;
+  String get cloudSuggestedEmail =>
+      CloudSync.instance.suggestedEmail(currentUser?.username);
+  DateTime? get dataUpdatedAt => _updatedAt;
 
   // -------------------------------------------------------------------------
   // Chargement & persistance
   // -------------------------------------------------------------------------
 
-  static Future<AppStore> load() async {
+  static Future<AppStore> load({bool cloud = true}) async {
     final prefs = await SharedPreferences.getInstance();
     Map<String, dynamic>? data;
     final raw = prefs.getString(dataKey);
@@ -93,7 +105,8 @@ class AppStore extends ChangeNotifier {
       }
     }
     final store = AppStore._(prefs, data ?? buildSeedData());
-    if (data == null) await store._saveNow();
+    if (data == null) await store._saveNow(push: false);
+    if (cloud) await store._pullOrPushOnStart();
     return store;
   }
 
@@ -116,6 +129,8 @@ class AppStore extends ChangeNotifier {
     invoices = _parseList(data['invoices'], Invoice.fromJson);
     closures = _parseList(data['closures'], CashClosure.fromJson);
     audits = _parseList(data['audits'], AuditEntry.fromJson);
+    _updatedAt = DateTime.tryParse(data['updatedAt']?.toString() ?? '') ??
+        DateTime.fromMillisecondsSinceEpoch(0);
     currentUser = null;
     if (users.isEmpty) {
       users = _parseList(buildSeedData()['users'], AppUser.fromJson);
@@ -138,6 +153,7 @@ class AppStore extends ChangeNotifier {
 
   Map<String, dynamic> _dataMap() => {
         'version': 1,
+        'updatedAt': _updatedAt.toUtc().toIso8601String(),
         'settings': settings.toJson(),
         'users': users.map((item) => item.toJson()).toList(),
         'clients': clients.map((item) => item.toJson()).toList(),
@@ -156,12 +172,13 @@ class AppStore extends ChangeNotifier {
         'audits': audits.map((item) => item.toJson()).toList(),
       };
 
-  Future<void> _saveNow() async {
+  Future<void> _saveNow({bool push = true}) async {
     try {
       await _prefs.setString(dataKey, jsonEncode(_dataMap()));
     } catch (_) {
       // Le stockage local peut être indisponible (mode privé, quota, etc.).
     }
+    if (push) _scheduleCloudPush();
   }
 
   void _scheduleSave() {
@@ -171,14 +188,138 @@ class AppStore extends ChangeNotifier {
     });
   }
 
+  void _scheduleCloudPush() {
+    if (!CloudSync.instance.isAuthenticated) return;
+    _cloudTimer?.cancel();
+    _cloudTimer = Timer(const Duration(milliseconds: 900), () {
+      _pushToCloud();
+    });
+  }
+
+  Future<void> _pushToCloud() async {
+    if (_cloudPushInFlight || !CloudSync.instance.isAuthenticated) return;
+    _cloudPushInFlight = true;
+    try {
+      await CloudSync.instance.pushState(
+        data: _dataMap(),
+        updatedAt: _updatedAt,
+        updatedBy: currentUserName,
+      );
+      lastCloudSync = CloudSync.instance.lastSync ?? DateTime.now();
+      lastCloudError = null;
+    } catch (error) {
+      CloudSync.instance.markError(error);
+      lastCloudError = CloudSync.instance.lastError;
+    } finally {
+      _cloudPushInFlight = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _pullOrPushOnStart() async {
+    if (!CloudSync.instance.isAuthenticated) return;
+    await _syncWithCloud();
+  }
+
+  Future<void> _syncWithCloud({String? preserveUsername}) async {
+    if (!CloudSync.instance.isAuthenticated) return;
+    final username = preserveUsername ?? currentUser?.username;
+    final localUser = currentUser ??
+        users
+            .where(
+              (user) =>
+                  username != null &&
+                  user.username.toLowerCase() == username.toLowerCase(),
+            )
+            .firstOrNull;
+    try {
+      final remote = await CloudSync.instance.fetchState();
+      if (remote == null) {
+        await _pushToCloud();
+        return;
+      }
+      final remoteTime = remote.updatedAt;
+      if (remoteTime.isAfter(_updatedAt.add(const Duration(seconds: 1)))) {
+        _apply(remote.data);
+        _updatedAt = remoteTime;
+        var changed = false;
+        if (username != null) {
+          final found = users
+              .where(
+                (user) =>
+                    user.username.toLowerCase() == username.toLowerCase(),
+              )
+              .firstOrNull;
+          if (found != null) {
+            if (localUser != null &&
+                found.passwordHash != localUser.passwordHash) {
+              final index = users.indexWhere((user) => user.id == found.id);
+              if (index >= 0) {
+                users[index] =
+                    found.copyWith(passwordHash: localUser.passwordHash);
+                currentUser = users[index];
+                changed = true;
+              }
+            } else {
+              currentUser = found;
+            }
+          } else if (localUser != null) {
+            users.add(localUser);
+            currentUser = localUser;
+            changed = true;
+          }
+        }
+        if (changed) _updatedAt = DateTime.now();
+        await _prefs.setString(dataKey, jsonEncode(_dataMap()));
+        lastCloudSync = DateTime.now();
+        lastCloudError = null;
+        notifyListeners();
+        if (changed) _scheduleCloudPush();
+      } else if (_updatedAt
+          .isAfter(remoteTime.add(const Duration(seconds: 1)))) {
+        await _pushToCloud();
+      } else {
+        lastCloudSync = DateTime.now();
+        lastCloudError = null;
+        notifyListeners();
+      }
+    } catch (error) {
+      CloudSync.instance.markError(error);
+      lastCloudError = CloudSync.instance.lastError;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> connectCloud(String email, String password) async {
+    final ok = await CloudSync.instance.signIn(email: email, password: password);
+    if (ok) {
+      await _syncWithCloud(preserveUsername: currentUser?.username);
+    }
+    notifyListeners();
+    return ok;
+  }
+
+  Future<void> disconnectCloud() async {
+    await CloudSync.instance.signOut();
+    lastCloudSync = null;
+    notifyListeners();
+  }
+
+  Future<void> syncCloudNow() async {
+    await _syncWithCloud(preserveUsername: currentUser?.username);
+  }
+
   Future<void> flush() async {
     _saveTimer?.cancel();
     await _saveNow();
+    _cloudTimer?.cancel();
+    await _pushToCloud();
   }
 
   @override
   void dispose() {
     _saveTimer?.cancel();
+    _cloudTimer?.cancel();
     _saveNow();
     super.dispose();
   }
@@ -206,8 +347,10 @@ class AppStore extends ChangeNotifier {
     String module = 'Système',
     String action = 'Action',
     String details = '',
+    bool markUpdated = true,
   }) {
     if (audit) _record(module, action, details);
+    if (markUpdated) _updatedAt = DateTime.now();
     notifyListeners();
     _scheduleSave();
   }
@@ -254,9 +397,37 @@ class AppStore extends ChangeNotifier {
       module: 'Authentification',
       action: 'Connexion',
       details: '${found.name} • ${found.role.label}',
+      markUpdated: false,
     );
-    await flush();
+    _saveTimer?.cancel();
+    await _saveNow(push: false);
+    if (CloudSync.instance.isReady) {
+      unawaited(_connectCloudAfterLogin(found.username, password));
+    }
     return true;
+  }
+
+  Future<void> _connectCloudAfterLogin(
+    String username,
+    String password,
+  ) async {
+    if (!CloudSync.instance.isReady) return;
+    if (!CloudSync.instance.isAuthenticated) {
+      final ok = await CloudSync.instance.signInWithUsername(username, password);
+      if (!ok) {
+        notifyListeners();
+        return;
+      }
+    }
+    await _syncWithCloud(preserveUsername: username);
+  }
+
+  Future<void> _syncCloudPassword(String password) async {
+    try {
+      await CloudSync.instance.updatePassword(password);
+    } catch (_) {
+      // Le mot de passe local reste valide même si le cloud est indisponible.
+    }
   }
 
   Future<void> logout() async {
@@ -264,8 +435,14 @@ class AppStore extends ChangeNotifier {
     if (user == null) return;
     _record('Authentification', 'Déconnexion', user.name);
     currentUser = null;
+    _saveTimer?.cancel();
+    await _saveNow(push: false);
+    await _pushToCloud().timeout(
+      const Duration(seconds: 8),
+      onTimeout: () {},
+    );
+    await CloudSync.instance.signOut();
     notifyListeners();
-    await flush();
   }
 
   bool usernameTaken(String username, {String? exceptId}) {
@@ -323,6 +500,9 @@ class AppStore extends ChangeNotifier {
         throw StateError('Le mot de passe doit contenir au moins 4 caractères.');
       }
       hash = hashPassword(newPassword);
+      if (currentUser?.id == user.id && CloudSync.instance.isAuthenticated) {
+        unawaited(_syncCloudPassword(newPassword));
+      }
     }
     final updated = user.copyWith(passwordHash: hash);
     users[index] = updated;
@@ -1930,6 +2110,7 @@ class AppStore extends ChangeNotifier {
       );
     }
     _apply(data);
+    _updatedAt = DateTime.now();
     notifyListeners();
     await flush();
   }
@@ -2397,6 +2578,7 @@ class AppStore extends ChangeNotifier {
 
   Future<void> factoryReset() async {
     _apply(buildSeedData());
+    _updatedAt = DateTime.now();
     notifyListeners();
     await flush();
   }

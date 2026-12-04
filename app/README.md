@@ -2,13 +2,13 @@
 
 VisionX est un logiciel de gestion complet pour un centre multiservices : impression, photocopie, saisie, formations, développement web et mobile, vente d’ordinateurs et accessoires.
 
-L’application est écrite en Flutter et fonctionne sur Web/Chrome et Android. Elle est autonome : les données sont conservées localement, sans serveur obligatoire.
+L’application est écrite en Flutter. Elle fonctionne sur **Web/Chrome, Android, Windows, Linux (Ubuntu) et iOS**. Les données sont conservées localement et peuvent être synchronisées avec **Supabase** lorsque plusieurs appareils doivent partager le même état.
 
-> Le site web VisionX existant reste dans le dossier racine du dépôt. Cette application Flutter se trouve uniquement dans `app/`.
+> Le site web VisionX existant reste à la racine du dépôt. Cette application Flutter se trouve uniquement dans `app/`.
 
 ## Démarrage
 
-Prérequis : Flutter stable (SDK Dart inclus).
+Prérequis : Flutter stable 3.44.4 (SDK Dart inclus).
 
 ```bash
 cd app
@@ -16,34 +16,35 @@ flutter pub get
 flutter run -d chrome
 ```
 
-Pour Android, la compilation release est réalisée par GitHub Actions afin de ne pas dépendre des licences SDK locales :
+Commandes de compilation locales :
 
 ```bash
 flutter build apk --release
 flutter build apk --release --split-per-abi
 flutter build web --release
+flutter build windows --release
+flutter build linux --release
+flutter build ios --release --no-codesign
 ```
 
-Le workflow `.github/workflows/visionx-app.yml` à la racine du dépôt exécute :
+Le workflow `.github/workflows/visionx-app.yml` à la racine du dépôt exécute automatiquement :
 
-1. `flutter pub get`
-2. `flutter analyze`
-3. `flutter test`
-4. build APK release universel et par architecture
-5. build Web release
-6. publication des artefacts et d’une release GitHub `visionx-app-latest`
+1. `flutter pub get`, `flutter analyze`, `flutter test` ;
+2. les builds APK Android, Web, Windows, Linux et iOS ;
+3. le déploiement du site et de l’application Web sur GitHub Pages ;
+4. la publication d’une release `visionx-latest` contenant toutes les archives.
 
 ## Comptes fournis
 
 Les comptes suivants sont créés automatiquement au premier lancement :
 
-| Identifiant | Rôle | Mot de passe |
-|---|---|---|
-| `dg` | Directeur Général | `visionx` |
-| `caisse` | Caissier | `visionx` |
-| `travaux` | Chef des travaux | `visionx` |
-| `secretariat` | Secrétaire permanent | `visionx` |
-| `communication` | Porte-parole | `visionx` |
+| Identifiant | Rôle | Mot de passe | Email cloud Supabase |
+|---|---|---|---|
+| `dg` | Directeur Général | `visionx` | `dg@visionx.app` |
+| `caisse` | Caissier | `visionx` | `caisse@visionx.app` |
+| `travaux` | Chef des travaux | `visionx` | `travaux@visionx.app` |
+| `secretariat` | Secrétaire permanent | `visionx` | `secretariat@visionx.app` |
+| `communication` | Porte-parole | `visionx` | `communication@visionx.app` |
 
 Tous les profils ont accès à tous les modules. Les différences de rôle servent à signer les actions dans le journal d’audit. Les mots de passe doivent être modifiés dans **Personnel** après la prise en main.
 
@@ -61,7 +62,7 @@ Tous les profils ont accès à tous les modules. Les différences de rôle serve
 - **Factures** : factures générées depuis chaque activité, suivi des soldes, génération groupée des factures manquantes, impression PDF et encaissement.
 - **Personnel** : comptes, rôles, activation/suspension, réinitialisation des mots de passe ; suppression impossible sur son propre compte.
 - **Journal d’audit** : qui a fait quoi et quand ; recherche, filtres par module/utilisateur/période, détail des entrées et export PDF.
-- **Paramètres** : identité de l’entreprise, devise CDF/USD/EUR, taux de change, thème clair/sombre/système, démonstration, sauvegarde/restauration JSON et réinitialisations.
+- **Paramètres** : identité de l’entreprise, devise CDF/USD/EUR, taux de change, thème, démonstration, sauvegarde/restauration JSON, synchronisation Supabase et réinitialisations.
 
 ## Règles métier
 
@@ -73,6 +74,55 @@ Tous les profils ont accès à tous les modules. Les différences de rôle serve
 - **Devise** : CDF par défaut, avec équivalent USD calculé à partir d’un taux configurable (2 800 FC pour 1 USD au départ).
 - **Caisse** : la clôture fige le fond, les recettes espèces, les dépenses, le montant théorique, le montant compté et l’écart.
 
+## Base de données Supabase
+
+Le projet Supabase utilisé est `https://soqpwqgrepliyvsxitrc.supabase.co` avec la clé publishable fournie. La clé est intégrée au client ; la protection des données est assurée par **Supabase Auth** et les politiques **RLS**.
+
+### Installation en une fois
+
+1. Ouvrir le tableau de bord Supabase du projet.
+2. Ouvrir **SQL Editor** puis **New query**.
+3. Copier le contenu de [`supabase/setup.sql`](../supabase/setup.sql) et l’exécuter.
+4. Vérifier que la requête finale renvoie `5` membres et `1` état.
+
+Le script crée :
+
+- `public.visionx_state` : une ligne `main` contenant l’état complet au format JSON ;
+- `public.visionx_members` : l’allowlist des comptes autorisés ;
+- les politiques RLS : seuls les membres authentifiés peuvent lire et écrire l’état ;
+- les cinq comptes Auth avec le mot de passe `visionx` (les comptes existants ne sont pas écrasés).
+
+### Connexion dans l’application
+
+Dans **Paramètres → Base de données Supabase** :
+
+- l’application tente automatiquement de connecter le compte qui vient de se connecter localement (`<identifiant>@visionx.app`) ;
+- si besoin, utiliser **Connecter** et saisir l’email Supabase et le mot de passe ;
+- **Synchroniser maintenant** force une comparaison entre l’état local et l’état cloud ;
+- **Déconnecter** repasse en mode local.
+
+La règle de convergence est la suivante : l’horodatage le plus récent gagne. Si le cloud est vide, l’état local est envoyé. Chaque modification métier déclenche une synchronisation différée. Le bouton de nuage dans la barre latérale indique l’état courant.
+
+### Comptes supplémentaires
+
+Un nouveau compte créé dans **Personnel** existe d’abord en local. Pour lui donner accès au cloud, ajouter son email `<identifiant>@visionx.app` dans `auth.users` et dans `public.visionx_members` via le tableau de bord Supabase. Le script [`supabase/setup.sql`](../supabase/setup.sql) peut être adapté pour automatiser cette opération.
+
+### Sécurité
+
+- La clé publishable est publique par conception ; ce sont les politiques RLS qui autorisent ou refusent l’accès.
+- Ne placez **jamais** une clé secrète (`service_role`) dans le code ou dans le dépôt.
+- Lorsqu’un utilisateur change son propre mot de passe dans **Personnel**, le mot de passe Supabase est mis à jour si une session cloud est active. Si le changement a lieu hors ligne, reconnectez le compte cloud après le retour du réseau.
+
+### Personnalisation
+
+Les valeurs Supabase peuvent être remplacées à la compilation :
+
+```bash
+flutter build web --release \
+  --dart-define=SUPABASE_URL=https://xxx.supabase.co \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxx
+```
+
 ## Architecture
 
 ```text
@@ -81,9 +131,11 @@ app/
 │   ├── core/
 │   │   ├── formatters.dart       # Dates, nombres et devises
 │   │   ├── security.dart         # Hachage SHA-256 salé des mots de passe
+│   │   ├── supabase_config.dart  # URL, clé et mapping des emails cloud
 │   │   └── theme.dart            # Thèmes clair et sombre
 │   ├── data/
-│   │   ├── app_store.dart        # État, règles métier, persistance et audit
+│   │   ├── app_store.dart        # État, règles métier, persistance, audit et synchro
+│   │   ├── cloud_sync.dart       # Passerelle Supabase Auth + PostgREST
 │   │   └── seed_data.dart        # Comptes, catalogue, produits et formations
 │   ├── models/
 │   │   └── models.dart           # Modèles, enums et sérialisation JSON
@@ -91,17 +143,18 @@ app/
 │   ├── services/
 │   │   └── pdf_service.dart      # Factures, reçus, bons et rapports PDF
 │   ├── widgets/
-│   │   ├── app_shell.dart        # Navigation responsive
+│   │   ├── app_shell.dart        # Navigation responsive et état cloud
 │   │   ├── common.dart           # Cartes, champs, tableaux et dialogues
 │   │   ├── forms.dart            # Grilles de formulaire, dates et motifs
 │   │   └── payment_dialog.dart   # Encaissement et reçu
 │   └── main.dart
 ├── test/
 │   └── app_store_test.dart       # 13 tests métier
+├── android/ ios/ linux/ macos/ web/ windows/
 └── pubspec.yaml
 ```
 
-La persistance utilise `shared_preferences`. Les PDF sont générés en mémoire avec `pdf` et ouverts via `printing`, ce qui fonctionne sur mobile sans écrire de fichier temporaire.
+La persistance locale utilise `shared_preferences`. Les PDF sont générés en mémoire avec `pdf` et ouverts via `printing`, ce qui fonctionne sur mobile sans écrire de fichier temporaire.
 
 ## Tests
 
@@ -109,10 +162,14 @@ La persistance utilise `shared_preferences`. Les PDF sont générés en mémoire
 flutter test
 ```
 
-Les tests couvrent l’authentification, le journal d’audit, les commandes et paiements, la limitation des montants, les factures, le stock et les ventes, les annulations, la clôture de caisse, la sauvegarde/restauration, la démonstration et la réinitialisation.
+Les 13 tests couvrent l’authentification, le journal d’audit, les commandes et paiements, la limitation des montants, les factures, le stock et les ventes, les annulations, la clôture de caisse, la sauvegarde/restauration, la démonstration et la réinitialisation.
 
 ## Sauvegarde
 
- utilisez **Paramètres → Données & sauvegarde → Exporter** pour copier une sauvegarde JSON complète. Conservez cette copie hors de l’appareil. La restauration remplace toutes les données et ferme la session : reconnectez-vous avec un compte présent dans la sauvegarde.
+Utilisez **Paramètres → Données & sauvegarde → Exporter** pour copier une sauvegarde JSON complète. Conservez cette copie hors de l’appareil. La restauration remplace toutes les données, puis les synchronise avec le cloud si une session Supabase est active.
 
 La démonstration peut être chargée une seule fois depuis **Paramètres**. Pour repartir de zéro sans perdre les comptes et le catalogue, utilisez **Réinitialiser les opérations**. La **réinitialisation totale** restaure le contenu d’origine.
+
+## iOS
+
+Le build iOS généré par la CI est **non signé** (`--no-codesign`) : il vérifie que l’application compile pour iPhone mais ne peut pas être installé directement sur un appareil. Pour distribuer sur l’App Store ou via TestFlight, il faut un compte Apple Developer et signer l’archive avec Xcode (ou ajouter les secrets de signature au workflow).
