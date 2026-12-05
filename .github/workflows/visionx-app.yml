@@ -310,7 +310,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete visionx-latest --yes --cleanup-tag || true
+          gh release delete visionx-latest --repo "${{ github.repository }}" --yes --cleanup-tag || true
           gh release create visionx-latest release/* \
+            --repo "${{ github.repository }}" \
             --title "VisionX — Applications et site" \
             --notes "Artifacts générés automatiquement : APK Android, application Web, Windows, Linux (Ubuntu) et iOS non signée. Le site et l'application Web sont publiés sur GitHub Pages."
