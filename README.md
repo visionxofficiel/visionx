@@ -15,7 +15,7 @@ Site web officiel VisionX et application de gestion multiservices (Flutter).
 
 ## GitHub Pages
 
-Le site statique est servi à la racine et l’application Flutter est servie sous `/app/`. Le déploiement est effectué par GitHub Actions avec `actions/deploy-pages` ; la source Pages du dépôt doit être réglée sur **GitHub Actions**.
+Le site statique est servi à la racine et l’application Flutter est servie sous `/app/`. Le déploiement est effectué par GitHub Actions avec `actions/deploy-pages`. Le dépôt doit être **public** (ou disposer de GitHub Pages pour dépôt privé) et la source Pages doit être réglée sur **GitHub Actions** dans **Settings → Pages**. Sans cette activation, les applications sont tout de même compilées et la release `visionx-latest` est publiée, mais le site n’est pas déployé.
 
 ## Compilation multiplateforme
 
