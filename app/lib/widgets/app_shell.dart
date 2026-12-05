@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/access.dart';
 import '../core/theme.dart';
 import '../data/app_store.dart';
 import '../data/cloud_sync.dart';
@@ -11,6 +12,7 @@ import '../pages/catalog_page.dart';
 import '../pages/clients_page.dart';
 import '../pages/dashboard_page.dart';
 import '../pages/invoices_page.dart';
+import '../pages/marketing_page.dart';
 import '../pages/orders_page.dart';
 import '../pages/pos_page.dart';
 import '../pages/projects_page.dart';
@@ -21,28 +23,114 @@ import '../pages/trainings_page.dart';
 import 'common.dart';
 
 class _NavEntry {
-  const _NavEntry(this.index, this.label, this.icon, this.group);
+  const _NavEntry(this.index, this.module, this.label, this.icon, this.group);
 
   final int index;
+  final AppModule module;
   final String label;
   final IconData icon;
   final String group;
 }
 
 const _navEntries = <_NavEntry>[
-  _NavEntry(0, 'Tableau de bord', Icons.dashboard_rounded, 'Pilotage'),
-  _NavEntry(1, 'Rapports', Icons.insights_rounded, 'Pilotage'),
-  _NavEntry(2, 'Commandes', Icons.receipt_long_rounded, 'Activité'),
-  _NavEntry(3, 'Ventes', Icons.point_of_sale_rounded, 'Activité'),
-  _NavEntry(4, 'Catalogue & stock', Icons.inventory_2_rounded, 'Activité'),
-  _NavEntry(5, 'Formations', Icons.school_rounded, 'Activité'),
-  _NavEntry(6, 'Projets', Icons.rocket_launch_rounded, 'Activité'),
-  _NavEntry(7, 'Clients', Icons.people_alt_rounded, 'Activité'),
-  _NavEntry(8, 'Caisse & dépenses', Icons.account_balance_wallet_rounded, 'Finances'),
-  _NavEntry(9, 'Factures & reçus', Icons.description_rounded, 'Finances'),
-  _NavEntry(10, 'Personnel', Icons.badge_rounded, 'Administration'),
-  _NavEntry(11, 'Journal d’activité', Icons.history_rounded, 'Administration'),
-  _NavEntry(12, 'Paramètres', Icons.settings_rounded, 'Administration'),
+  _NavEntry(
+    0,
+    AppModule.dashboard,
+    'Tableau de bord',
+    Icons.dashboard_rounded,
+    'Pilotage',
+  ),
+  _NavEntry(
+    1,
+    AppModule.reports,
+    'Rapports',
+    Icons.insights_rounded,
+    'Pilotage',
+  ),
+  _NavEntry(
+    2,
+    AppModule.orders,
+    'Commandes',
+    Icons.receipt_long_rounded,
+    'Activité',
+  ),
+  _NavEntry(
+    3,
+    AppModule.pos,
+    'Ventes',
+    Icons.point_of_sale_rounded,
+    'Activité',
+  ),
+  _NavEntry(
+    4,
+    AppModule.catalog,
+    'Catalogue & stock',
+    Icons.inventory_2_rounded,
+    'Activité',
+  ),
+  _NavEntry(
+    5,
+    AppModule.trainings,
+    'Formations',
+    Icons.school_rounded,
+    'Activité',
+  ),
+  _NavEntry(
+    6,
+    AppModule.projects,
+    'Projets',
+    Icons.rocket_launch_rounded,
+    'Activité',
+  ),
+  _NavEntry(
+    7,
+    AppModule.clients,
+    'Clients',
+    Icons.people_alt_rounded,
+    'Activité',
+  ),
+  _NavEntry(
+    8,
+    AppModule.cash,
+    'Caisse & dépenses',
+    Icons.account_balance_wallet_rounded,
+    'Finances',
+  ),
+  _NavEntry(
+    9,
+    AppModule.invoices,
+    'Factures & reçus',
+    Icons.description_rounded,
+    'Finances',
+  ),
+  _NavEntry(
+    13,
+    AppModule.marketing,
+    'Marketing & réseaux',
+    Icons.campaign_rounded,
+    'Communication',
+  ),
+  _NavEntry(
+    10,
+    AppModule.staff,
+    'Personnel',
+    Icons.badge_rounded,
+    'Administration',
+  ),
+  _NavEntry(
+    11,
+    AppModule.audit,
+    'Journal d’activité',
+    Icons.history_rounded,
+    'Administration',
+  ),
+  _NavEntry(
+    12,
+    AppModule.settings,
+    'Paramètres',
+    Icons.settings_rounded,
+    'Administration',
+  ),
 ];
 
 class AppShell extends StatefulWidget {
@@ -56,8 +144,67 @@ class _AppShellState extends State<AppShell> {
   int _index = 0;
 
   void _go(int index) {
-    if (index < 0 || index >= _navEntries.length) return;
+    _NavEntry? entry;
+    for (final item in _navEntries) {
+      if (item.index == index) {
+        entry = item;
+        break;
+      }
+    }
+    if (entry == null) return;
+    final store = context.read<AppStore>();
+    if (!store.can(entry.module)) {
+      showAppSnack(
+        context,
+        'Accès refusé : le module « ${entry.module.label} » ne fait pas partie du périmètre ${store.currentUser?.role.shortLabel ?? 'de votre profil'}.',
+        error: true,
+      );
+      return;
+    }
     setState(() => _index = index);
+  }
+
+  void _cloudTap() {
+    final store = context.read<AppStore>();
+    if (store.can(AppModule.settings)) {
+      _go(12);
+      return;
+    }
+    final cloud = context.read<CloudSync>();
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('État du cloud'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(cloud.statusLabel),
+            if (cloud.currentEmail != null) ...[
+              const SizedBox(height: 6),
+              Text('Compte : ${cloud.currentEmail}'),
+            ],
+            if (cloud.lastError != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                cloud.lastError!,
+                style: const TextStyle(color: AppColors.rose),
+              ),
+            ],
+            const SizedBox(height: 14),
+            const Text(
+              'La connexion et la synchronisation Supabase sont gérées par la Direction Générale depuis les Paramètres.',
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Fermer'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _logout() async {
@@ -73,27 +220,37 @@ class _AppShellState extends State<AppShell> {
   }
 
   List<Widget> _pages() => [
-        DashboardPage(onNavigate: _go),
-        const ReportsPage(),
-        const OrdersPage(),
-        const PosPage(),
-        const CatalogPage(),
-        const TrainingsPage(),
-        const ProjectsPage(),
-        const ClientsPage(),
-        const CashPage(),
-        const InvoicesPage(),
-        const StaffPage(),
-        const AuditPage(),
-        const SettingsPage(),
-      ];
+    DashboardPage(onNavigate: _go),
+    const ReportsPage(),
+    const OrdersPage(),
+    const PosPage(),
+    const CatalogPage(),
+    const TrainingsPage(),
+    const ProjectsPage(),
+    const ClientsPage(),
+    const CashPage(),
+    const InvoicesPage(),
+    const StaffPage(),
+    const AuditPage(),
+    const SettingsPage(),
+    const MarketingPage(),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 1050;
+    final store = context.watch<AppStore>();
     final pages = _pages();
-    final current = pages[_index];
-    final title = _navEntries[_index].label;
+    final visibleEntries = _navEntries
+        .where((entry) => store.can(entry.module))
+        .toList();
+    final selected = visibleEntries.any((entry) => entry.index == _index)
+        ? _index
+        : visibleEntries.first.index;
+    final current = pages[selected];
+    final title = _navEntries
+        .firstWhere((entry) => entry.index == selected)
+        .label;
 
     return Scaffold(
       appBar: wide
@@ -101,7 +258,7 @@ class _AppShellState extends State<AppShell> {
           : AppBar(
               title: Text(title),
               actions: [
-                _CloudButton(onTap: () => _go(12)),
+                _CloudButton(onTap: _cloudTap),
                 const _ThemeButton(),
                 const SizedBox(width: 4),
                 IconButton(
@@ -119,11 +276,12 @@ class _AppShellState extends State<AppShell> {
               backgroundColor: AppColors.sidebar,
               child: SafeArea(
                 child: _Sidebar(
-                  selectedIndex: _index,
+                  selectedIndex: selected,
                   onSelect: (index) {
                     Navigator.of(context).pop();
                     _go(index);
                   },
+                  onCloudTap: _cloudTap,
                   onLogout: _logout,
                 ),
               ),
@@ -134,8 +292,9 @@ class _AppShellState extends State<AppShell> {
             SizedBox(
               width: 264,
               child: _Sidebar(
-                selectedIndex: _index,
+                selectedIndex: selected,
                 onSelect: _go,
+                onCloudTap: _cloudTap,
                 onLogout: _logout,
               ),
             ),
@@ -161,33 +320,33 @@ class _CloudButton extends StatelessWidget {
     final cloud = context.watch<CloudSync>();
     final (icon, color, label) = switch (cloud.state) {
       CloudState.online => (
-          Icons.cloud_done_rounded,
-          AppColors.teal,
-          'Cloud synchronisé',
-        ),
+        Icons.cloud_done_rounded,
+        AppColors.teal,
+        'Cloud synchronisé',
+      ),
       CloudState.connecting => (
-          Icons.cloud_sync_rounded,
-          AppColors.amber,
-          'Connexion au cloud…',
-        ),
+        Icons.cloud_sync_rounded,
+        AppColors.amber,
+        'Connexion au cloud…',
+      ),
       CloudState.error => (
-          Icons.cloud_off_rounded,
-          AppColors.rose,
-          cloud.lastError ?? 'Cloud indisponible',
-        ),
+        Icons.cloud_off_rounded,
+        AppColors.rose,
+        cloud.lastError ?? 'Cloud indisponible',
+      ),
       CloudState.disabled => (
-          Icons.cloud_off_rounded,
-          Colors.white38,
-          'Supabase non configuré',
-        ),
+        Icons.cloud_off_rounded,
+        Colors.white38,
+        'Supabase non configuré',
+      ),
       CloudState.offline => (
-          Icons.cloud_queue_rounded,
-          Colors.white38,
-          'Cloud non connecté',
-        ),
+        Icons.cloud_queue_rounded,
+        Colors.white38,
+        'Cloud non connecté',
+      ),
     };
     return IconButton(
-      tooltip: '$label — Paramètres',
+      tooltip: '$label — état du cloud',
       onPressed: onTap,
       icon: Icon(icon, color: color, size: 20),
     );
@@ -213,19 +372,24 @@ class _Sidebar extends StatelessWidget {
   const _Sidebar({
     required this.selectedIndex,
     required this.onSelect,
+    required this.onCloudTap,
     required this.onLogout,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onSelect;
+  final VoidCallback onCloudTap;
   final VoidCallback onLogout;
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<AppStore>();
     final user = store.currentUser;
+    final entries = _navEntries
+        .where((entry) => store.can(entry.module))
+        .toList();
     final groups = <String>[];
-    for (final entry in _navEntries) {
+    for (final entry in entries) {
       if (!groups.contains(entry.group)) groups.add(entry.group);
     }
 
@@ -234,7 +398,7 @@ class _Sidebar extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF07101F), Color(0xFF0D1C31)],
+          colors: [Color(0xFF02050C), Color(0xFF07162E)],
         ),
       ),
       child: Column(
@@ -246,27 +410,31 @@ class _Sidebar extends StatelessWidget {
                 Container(
                   width: 42,
                   height: 42,
+                  clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.primary, AppColors.cyan],
-                    ),
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
                         color: AppColors.primary.withValues(alpha: 0.35),
-                        blurRadius: 14,
+                        blurRadius: 16,
                         offset: const Offset(0, 5),
                       ),
                     ],
                   ),
-                  alignment: Alignment.center,
-                  child: const Text(
-                    'VX',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 15,
-                      letterSpacing: -0.3,
+                  child: Image.asset(
+                    'assets/visionx-mark.png',
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Container(
+                      color: AppColors.primary,
+                      alignment: Alignment.center,
+                      child: const Text(
+                        'VX',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 15,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -317,7 +485,7 @@ class _Sidebar extends StatelessWidget {
                       ),
                     ),
                   ),
-                  for (final entry in _navEntries.where(
+                  for (final entry in entries.where(
                     (entry) => entry.group == group,
                   ))
                     _NavButton(
@@ -367,7 +535,7 @@ class _Sidebar extends StatelessWidget {
                     ],
                   ),
                 ),
-                _CloudButton(onTap: () => onSelect(12)),
+                _CloudButton(onTap: onCloudTap),
                 const _ThemeButton(),
                 IconButton(
                   tooltip: 'Se déconnecter',
@@ -424,8 +592,7 @@ class _NavButton extends StatelessWidget {
                     style: TextStyle(
                       color: foreground,
                       fontSize: 12.5,
-                      fontWeight:
-                          selected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
                 ),

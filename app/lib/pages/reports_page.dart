@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/access.dart';
 import '../core/formatters.dart';
 import '../core/theme.dart';
 import '../data/app_store.dart';
@@ -41,18 +42,20 @@ class _ReportsPageState extends State<ReportsPage> {
       2 => endOfMonth(now),
       3 => endOfMonth(DateTime(now.year, now.month - 1)),
       4 => DateTime(now.year, 12, 31, 23, 59, 59, 999),
-      _ => endOfDay(_customEnd.isBefore(_customStart) ? _customStart : _customEnd),
+      _ => endOfDay(
+        _customEnd.isBefore(_customStart) ? _customStart : _customEnd,
+      ),
     };
   }
 
   String get _periodLabel => switch (_period) {
-        0 => 'Aujourd’hui',
-        1 => '7 derniers jours',
-        2 => 'Ce mois',
-        3 => 'Mois dernier',
-        4 => 'Cette année',
-        _ => 'Période personnalisée',
-      };
+    0 => 'Aujourd’hui',
+    1 => '7 derniers jours',
+    2 => 'Ce mois',
+    3 => 'Mois dernier',
+    4 => 'Cette année',
+    _ => 'Période personnalisée',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -75,19 +78,25 @@ class _ReportsPageState extends State<ReportsPage> {
     final services = store.topServices(start, end);
     final products = store.topProducts(start, end);
     final points = store.revenueSeries(start, end);
+    final canCash = store.can(AppModule.cash);
+    final canInvoices = store.can(AppModule.invoices);
+    final canCatalog = store.can(AppModule.catalog);
+    final canOrders = store.can(AppModule.orders);
+    final canProjects = store.can(AppModule.projects);
 
     String money(double value) => formatMoney(
-          value,
-          symbol: settings.currencySymbol,
-          decimals: settings.currency == 'USD' ? 2 : 0,
-        );
+      value,
+      symbol: settings.currencySymbol,
+      decimals: settings.currency == 'USD' ? 2 : 0,
+    );
 
     return AppPage(
       children: [
         PageHeader(
           title: 'Rapports & analyses',
-          subtitle:
-              'Recettes, dépenses, marges et performances par activité sur la période choisie.',
+          subtitle: canCash
+              ? 'Recettes, dépenses, marges et performances par activité sur la période choisie.'
+              : 'Recettes, encaissements et performances de votre périmètre sur la période choisie.',
           actions: [
             FilledButton.icon(
               onPressed: () => _print(context),
@@ -112,16 +121,14 @@ class _ReportsPageState extends State<ReportsPage> {
                 children: [
                   for (var index = 0; index < 6; index++)
                     ChoiceChip(
-                      label: Text(
-                        switch (index) {
-                          0 => 'Aujourd’hui',
-                          1 => '7 jours',
-                          2 => 'Ce mois',
-                          3 => 'Mois dernier',
-                          4 => 'Cette année',
-                          _ => 'Personnalisé',
-                        },
-                      ),
+                      label: Text(switch (index) {
+                        0 => 'Aujourd’hui',
+                        1 => '7 jours',
+                        2 => 'Ce mois',
+                        3 => 'Mois dernier',
+                        4 => 'Cette année',
+                        _ => 'Personnalisé',
+                      }),
                       selected: _period == index,
                       onSelected: (_) => setState(() => _period = index),
                     ),
@@ -170,20 +177,25 @@ class _ReportsPageState extends State<ReportsPage> {
               color: AppColors.green,
               caption: '${payments.length} encaissement(s)',
             ),
-            StatCard(
-              label: 'Dépenses',
-              value: money(expenses),
-              icon: Icons.north_east_rounded,
-              color: AppColors.rose,
-              caption: '${store.expensesBetween(start, end).length} sortie(s)',
-            ),
-            StatCard(
-              label: 'Bénéfice net',
-              value: money(profit),
-              icon: Icons.trending_up_rounded,
-              color: profit >= 0 ? AppColors.primary : AppColors.rose,
-              caption: profit >= 0 ? 'Période bénéficiaire' : 'Période déficitaire',
-            ),
+            if (canCash)
+              StatCard(
+                label: 'Dépenses',
+                value: money(expenses),
+                icon: Icons.north_east_rounded,
+                color: AppColors.rose,
+                caption:
+                    '${store.expensesBetween(start, end).length} sortie(s)',
+              ),
+            if (canCash)
+              StatCard(
+                label: 'Bénéfice net',
+                value: money(profit),
+                icon: Icons.trending_up_rounded,
+                color: profit >= 0 ? AppColors.primary : AppColors.rose,
+                caption: profit >= 0
+                    ? 'Période bénéficiaire'
+                    : 'Période déficitaire',
+              ),
             StatCard(
               label: 'Panier moyen',
               value: money(average),
@@ -196,14 +208,16 @@ class _ReportsPageState extends State<ReportsPage> {
               value: money(cash),
               icon: Icons.payments_rounded,
               color: AppColors.teal,
-              caption: '${revenue <= 0 ? 0 : (cash / revenue * 100).round()} % des recettes',
+              caption:
+                  '${revenue <= 0 ? 0 : (cash / revenue * 100).round()} % des recettes',
             ),
             StatCard(
               label: 'Mobile & banque',
               value: money(digital),
               icon: Icons.account_balance_rounded,
               color: AppColors.cyan,
-              caption: '${revenue <= 0 ? 0 : (digital / revenue * 100).round()} % des recettes',
+              caption:
+                  '${revenue <= 0 ? 0 : (digital / revenue * 100).round()} % des recettes',
             ),
           ],
         ),
@@ -262,60 +276,65 @@ class _ReportsPageState extends State<ReportsPage> {
               ],
               money: money,
             ),
-            _DistributionCard(
-              title: 'Dépenses par catégorie',
-              subtitle: 'Structure des charges',
-              entries: [
-                for (final category in ExpenseCategory.values)
-                  _DistEntry(
-                    label: category.label,
-                    value: expenseData[category] ?? 0,
-                    color: expenseCategoryColor(category),
-                    icon: Icons.receipt_long_rounded,
-                  ),
-              ],
-              money: money,
-              emptyMessage: 'Aucune dépense sur la période.',
-            ),
+            if (canCash)
+              _DistributionCard(
+                title: 'Dépenses par catégorie',
+                subtitle: 'Structure des charges',
+                entries: [
+                  for (final category in ExpenseCategory.values)
+                    _DistEntry(
+                      label: category.label,
+                      value: expenseData[category] ?? 0,
+                      color: expenseCategoryColor(category),
+                      icon: Icons.receipt_long_rounded,
+                    ),
+                ],
+                money: money,
+                emptyMessage: 'Aucune dépense sur la période.',
+              ),
           ],
         ),
-        const SizedBox(height: 18),
-        ResponsiveGrid(
-          minItemWidth: 320,
-          children: [
-            _RankingCard(
-              title: 'Prestations les plus vendues',
-              subtitle: 'Commandes de la période',
-              icon: Icons.design_services_rounded,
-              color: AppColors.primary,
-              rows: [
-                for (final service in services)
-                  _RankRow(
-                    name: service.name,
-                    detail: '${service.quantity} unité(s)',
-                    value: money(service.revenue),
-                  ),
-              ],
-              emptyMessage: 'Aucune prestation commandée sur la période.',
-            ),
-            _RankingCard(
-              title: 'Produits les plus vendus',
-              subtitle: 'Ventes du comptoir',
-              icon: Icons.inventory_2_rounded,
-              color: AppColors.teal,
-              rows: [
-                for (final product in products)
-                  _RankRow(
-                    name: product.name,
-                    detail:
-                        '${product.quantity} vendu(s) • marge ${money(product.profit)}',
-                    value: money(product.revenue),
-                  ),
-              ],
-              emptyMessage: 'Aucune vente de produit sur la période.',
-            ),
-          ],
-        ),
+        if (canOrders || canCatalog) ...[
+          const SizedBox(height: 18),
+          ResponsiveGrid(
+            minItemWidth: 320,
+            children: [
+              if (canOrders)
+                _RankingCard(
+                  title: 'Prestations les plus vendues',
+                  subtitle: 'Commandes de la période',
+                  icon: Icons.design_services_rounded,
+                  color: AppColors.primary,
+                  rows: [
+                    for (final service in services)
+                      _RankRow(
+                        name: service.name,
+                        detail: '${service.quantity} unité(s)',
+                        value: money(service.revenue),
+                      ),
+                  ],
+                  emptyMessage: 'Aucune prestation commandée sur la période.',
+                ),
+              if (canCatalog)
+                _RankingCard(
+                  title: 'Produits les plus vendus',
+                  subtitle: 'Ventes du comptoir',
+                  icon: Icons.inventory_2_rounded,
+                  color: AppColors.teal,
+                  rows: [
+                    for (final product in products)
+                      _RankRow(
+                        name: product.name,
+                        detail:
+                            '${product.quantity} vendu(s) • marge ${money(product.profit)}',
+                        value: money(product.revenue),
+                      ),
+                  ],
+                  emptyMessage: 'Aucune vente de produit sur la période.',
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 18),
         AppCard(
           child: Column(
@@ -330,48 +349,55 @@ class _ReportsPageState extends State<ReportsPage> {
                 minItemWidth: 200,
                 spacing: 12,
                 children: [
-                  LabelValue(
-                    label: 'Total facturé (actif)',
-                    value: money(
-                      store.invoices
-                          .where((invoice) => !invoice.cancelled)
-                          .fold<double>(
-                            0,
-                            (sum, invoice) => sum + invoice.total,
-                          ),
-                    ),
-                    icon: Icons.receipt_long_outlined,
-                  ),
-                  LabelValue(
-                    label: 'Créances clients',
-                    value: money(store.totalReceivables),
-                    icon: Icons.pending_actions_outlined,
-                  ),
-                  LabelValue(
-                    label: 'Valeur du stock',
-                    value: money(store.stockValue),
-                    icon: Icons.inventory_2_outlined,
-                  ),
-                  LabelValue(
-                    label: 'Marge commerciale',
-                    value: money(
-                      products.fold<double>(
-                        0,
-                        (sum, product) => sum + product.profit,
+                  if (canInvoices)
+                    LabelValue(
+                      label: 'Total facturé (actif)',
+                      value: money(
+                        store.visibleInvoices
+                            .where((invoice) => !invoice.cancelled)
+                            .fold<double>(
+                              0,
+                              (sum, invoice) => sum + invoice.total,
+                            ),
                       ),
+                      icon: Icons.receipt_long_outlined,
                     ),
-                    icon: Icons.savings_outlined,
-                  ),
-                  LabelValue(
-                    label: 'Commandes ouvertes',
-                    value: '${store.openOrders.length}',
-                    icon: Icons.pending_actions_rounded,
-                  ),
-                  LabelValue(
-                    label: 'Projets actifs',
-                    value: '${store.projects.where((project) => project.status == ProjectStatus.enCours).length}',
-                    icon: Icons.rocket_launch_outlined,
-                  ),
+                  if (canInvoices)
+                    LabelValue(
+                      label: 'Créances clients',
+                      value: money(store.totalReceivables),
+                      icon: Icons.pending_actions_outlined,
+                    ),
+                  if (canCatalog)
+                    LabelValue(
+                      label: 'Valeur du stock',
+                      value: money(store.stockValue),
+                      icon: Icons.inventory_2_outlined,
+                    ),
+                  if (canCatalog)
+                    LabelValue(
+                      label: 'Marge commerciale',
+                      value: money(
+                        products.fold<double>(
+                          0,
+                          (sum, product) => sum + product.profit,
+                        ),
+                      ),
+                      icon: Icons.savings_outlined,
+                    ),
+                  if (canOrders)
+                    LabelValue(
+                      label: 'Commandes ouvertes',
+                      value: '${store.openOrders.length}',
+                      icon: Icons.pending_actions_rounded,
+                    ),
+                  if (canProjects)
+                    LabelValue(
+                      label: 'Projets actifs',
+                      value:
+                          '${store.visibleProjects.where((project) => project.status == ProjectStatus.enCours).length}',
+                      icon: Icons.rocket_launch_outlined,
+                    ),
                 ],
               ),
             ],
@@ -394,19 +420,19 @@ class _ReportsPageState extends State<ReportsPage> {
 }
 
 IconData _sourceIcon(PaymentSource source) => switch (source) {
-      PaymentSource.commande => Icons.print_rounded,
-      PaymentSource.vente => Icons.point_of_sale_rounded,
-      PaymentSource.formation => Icons.school_rounded,
-      PaymentSource.projet => Icons.rocket_launch_rounded,
-      PaymentSource.divers => Icons.more_horiz_rounded,
-    };
+  PaymentSource.commande => Icons.print_rounded,
+  PaymentSource.vente => Icons.point_of_sale_rounded,
+  PaymentSource.formation => Icons.school_rounded,
+  PaymentSource.projet => Icons.rocket_launch_rounded,
+  PaymentSource.divers => Icons.more_horiz_rounded,
+};
 
 IconData _methodIcon(PaymentMethod method) => switch (method) {
-      PaymentMethod.especes => Icons.payments_rounded,
-      PaymentMethod.mobileMoney => Icons.phone_android_rounded,
-      PaymentMethod.carte => Icons.credit_card_rounded,
-      PaymentMethod.banque => Icons.account_balance_rounded,
-    };
+  PaymentMethod.especes => Icons.payments_rounded,
+  PaymentMethod.mobileMoney => Icons.phone_android_rounded,
+  PaymentMethod.carte => Icons.credit_card_rounded,
+  PaymentMethod.banque => Icons.account_balance_rounded,
+};
 
 class _DistEntry {
   const _DistEntry({
@@ -582,8 +608,9 @@ class _RankingCard extends StatelessWidget {
                       height: 24,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: (index < 3 ? color : AppColors.slate)
-                            .withValues(alpha: 0.09),
+                        color: (index < 3 ? color : AppColors.slate).withValues(
+                          alpha: 0.09,
+                        ),
                         borderRadius: BorderRadius.circular(7),
                       ),
                       child: Text(

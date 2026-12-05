@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../core/access.dart';
 import '../core/formatters.dart';
 import '../data/app_store.dart';
 import '../models/models.dart';
@@ -37,25 +38,21 @@ class PdfService {
       .replaceAll('≈', '~');
 
   static String _money(num value, AppSettings settings) => _clean(
-        formatMoney(
-          value,
-          symbol: settings.currencySymbol,
-          decimals: settings.currency == 'USD' ? 2 : 0,
-        ),
-      );
+    formatMoney(
+      value,
+      symbol: settings.currencySymbol,
+      decimals: settings.currency == 'USD' ? 2 : 0,
+    ),
+  );
 
   static String _secondary(num value, AppSettings settings) => _clean(
-        '~ ${formatMoney(
-          settings.toSecondary(value.toDouble()),
-          symbol: settings.secondarySymbol,
-          decimals: settings.secondaryCurrency == 'USD' ? 2 : 0,
-        )}',
-      );
+    '~ ${formatMoney(settings.toSecondary(value.toDouble()), symbol: settings.secondarySymbol, decimals: settings.secondaryCurrency == 'USD' ? 2 : 0)}',
+  );
 
   static pw.ThemeData get _theme => pw.ThemeData.withFont(
-        base: pw.Font.helvetica(),
-        bold: pw.Font.helveticaBold(),
-      );
+    base: pw.Font.helvetica(),
+    bold: pw.Font.helveticaBold(),
+  );
 
   static pw.Widget _text(
     String value, {
@@ -64,17 +61,16 @@ class PdfService {
     bool bold = false,
     pw.TextAlign align = pw.TextAlign.left,
     int maxLines = 4,
-  }) =>
-      pw.Text(
-        _clean(value),
-        maxLines: maxLines,
-        style: pw.TextStyle(
-          fontSize: size,
-          color: color,
-          fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
-        ),
-        textAlign: align,
-      );
+  }) => pw.Text(
+    _clean(value),
+    maxLines: maxLines,
+    style: pw.TextStyle(
+      fontSize: size,
+      color: color,
+      fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+    ),
+    textAlign: align,
+  );
 
   static pw.Widget _kv(String label, String value, {double width = 150}) =>
       pw.Padding(
@@ -92,25 +88,28 @@ class PdfService {
       );
 
   static pw.Widget _companyBlock(AppSettings settings) => pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          _text(settings.companyName.toUpperCase(),
-              size: 20, bold: true, color: _primary),
-          pw.SizedBox(height: 2),
-          _text(settings.slogan, size: 8.5, color: _muted),
-          pw.SizedBox(height: 8),
-          if (settings.address.trim().isNotEmpty)
-            _text(settings.address, size: 8.5),
-          if (settings.phone.trim().isNotEmpty)
-            _text('Tél. ${settings.phone}', size: 8.5),
-          if (settings.email.trim().isNotEmpty)
-            _text(settings.email, size: 8.5),
-          if (settings.website.trim().isNotEmpty)
-            _text(settings.website, size: 8.5),
-          if (settings.taxId.trim().isNotEmpty)
-            _text('RCCM / ID: ${settings.taxId}', size: 8.5),
-        ],
-      );
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      _text(
+        settings.companyName.toUpperCase(),
+        size: 20,
+        bold: true,
+        color: _primary,
+      ),
+      pw.SizedBox(height: 2),
+      _text(settings.slogan, size: 8.5, color: _muted),
+      pw.SizedBox(height: 8),
+      if (settings.address.trim().isNotEmpty)
+        _text(settings.address, size: 8.5),
+      if (settings.phone.trim().isNotEmpty)
+        _text('Tél. ${settings.phone}', size: 8.5),
+      if (settings.email.trim().isNotEmpty) _text(settings.email, size: 8.5),
+      if (settings.website.trim().isNotEmpty)
+        _text(settings.website, size: 8.5),
+      if (settings.taxId.trim().isNotEmpty)
+        _text('RCCM / ID: ${settings.taxId}', size: 8.5),
+    ],
+  );
 
   static pw.Widget _docTitle(String title, String number, DateTime date) =>
       pw.Column(
@@ -130,59 +129,62 @@ class PdfService {
         ],
       );
 
-  static pw.Widget _pageHeader(AppSettings settings, String title, String number,
-          DateTime date) =>
-      pw.Column(
+  static pw.Widget _pageHeader(
+    AppSettings settings,
+    String title,
+    String number,
+    DateTime date,
+  ) => pw.Column(
+    children: [
+      pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Expanded(child: _companyBlock(settings)),
-              pw.SizedBox(width: 20),
-              _docTitle(title, number, date),
-            ],
-          ),
-          pw.SizedBox(height: 12),
-          pw.Container(height: 2, color: _primary),
+          pw.Expanded(child: _companyBlock(settings)),
+          pw.SizedBox(width: 20),
+          _docTitle(title, number, date),
         ],
-      );
+      ),
+      pw.SizedBox(height: 12),
+      pw.Container(height: 2, color: _primary),
+    ],
+  );
 
   static pw.Widget _footer(AppSettings settings) => pw.Container(
-        margin: const pw.EdgeInsets.only(top: 12),
-        padding: const pw.EdgeInsets.only(top: 6),
-        decoration: const pw.BoxDecoration(
-          border: pw.Border(top: pw.BorderSide(color: _line, width: 0.6)),
+    margin: const pw.EdgeInsets.only(top: 12),
+    padding: const pw.EdgeInsets.only(top: 6),
+    decoration: const pw.BoxDecoration(
+      border: pw.Border(top: pw.BorderSide(color: _line, width: 0.6)),
+    ),
+    child: pw.Row(
+      children: [
+        pw.Expanded(
+          child: _text(
+            settings.footerNote.isEmpty
+                ? 'Merci de votre confiance.'
+                : settings.footerNote,
+            size: 7.5,
+            color: _muted,
+          ),
         ),
-        child: pw.Row(
-          children: [
-            pw.Expanded(
-              child: _text(
-                settings.footerNote.isEmpty
-                    ? 'Merci de votre confiance.'
-                    : settings.footerNote,
-                size: 7.5,
-                color: _muted,
-              ),
-            ),
-            _text(
-              '${settings.companyName} - ${settings.phone}',
-              size: 7.5,
-              color: _muted,
-              align: pw.TextAlign.right,
-            ),
-          ],
+        _text(
+          '${settings.companyName} - ${settings.phone}',
+          size: 7.5,
+          color: _muted,
+          align: pw.TextAlign.right,
         ),
-      );
+      ],
+    ),
+  );
 
   static pw.Widget _badge(String label, PdfColor color) => pw.Container(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-        decoration: pw.BoxDecoration(
-          color: PdfColor(color.red, color.green, color.blue, 0.12),
-          borderRadius: pw.BorderRadius.circular(10),
-          border: pw.Border.all(color: color, width: 0.6),
-        ),
-        child: _text(label, size: 7.5, bold: true, color: color),
-      );
+    padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+    decoration: pw.BoxDecoration(
+      color: PdfColor(color.red, color.green, color.blue, 0.12),
+      borderRadius: pw.BorderRadius.circular(10),
+      border: pw.Border.all(color: color, width: 0.6),
+    ),
+    child: _text(label, size: 7.5, bold: true, color: color),
+  );
 
   static pw.Widget _linesTable(
     List<InvoiceLine> lines, {
@@ -227,11 +229,10 @@ class PdfService {
     String value, {
     bool bold = false,
     pw.TextAlign align = pw.TextAlign.left,
-  }) =>
-      pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-        child: _text(value, size: 8.5, bold: bold, align: align),
-      );
+  }) => pw.Padding(
+    padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+    child: _text(value, size: 8.5, bold: bold, align: align),
+  );
 
   static pw.Widget _totalsBlock({
     required AppSettings settings,
@@ -243,18 +244,21 @@ class PdfService {
     String? extraLabel,
     String? extraValue,
   }) {
-    pw.Widget row(String label, String value,
-            {bool bold = false, PdfColor? color}) =>
-        pw.Padding(
-          padding: const pw.EdgeInsets.only(bottom: 3),
-          child: pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [
-              _text(label, size: 8.5, color: _muted),
-              _text(value, size: bold ? 10 : 8.5, bold: bold, color: color ?? _ink),
-            ],
-          ),
-        );
+    pw.Widget row(
+      String label,
+      String value, {
+      bool bold = false,
+      PdfColor? color,
+    }) => pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 3),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          _text(label, size: 8.5, color: _muted),
+          _text(value, size: bold ? 10 : 8.5, bold: bold, color: color ?? _ink),
+        ],
+      ),
+    );
 
     return pw.Container(
       width: 240,
@@ -285,7 +289,10 @@ class PdfService {
     );
   }
 
-  static pw.Widget _paymentHistory(List<Payment> payments, AppSettings settings) {
+  static pw.Widget _paymentHistory(
+    List<Payment> payments,
+    AppSettings settings,
+  ) {
     if (payments.isEmpty) return pw.SizedBox();
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -318,10 +325,7 @@ class PdfService {
     Future<Uint8List> Function() build,
   ) async {
     final bytes = await build();
-    await Printing.layoutPdf(
-      name: name,
-      onLayout: (_) async => bytes,
-    );
+    await Printing.layoutPdf(name: name, onLayout: (_) async => bytes);
   }
 
   // -------------------------------------------------------------------------
@@ -363,17 +367,17 @@ class PdfService {
                       invoice.cancelled
                           ? 'ANNULÉE'
                           : balance <= 0.009
-                              ? 'PAYÉE'
-                              : paid > 0
-                                  ? 'PARTIELLEMENT PAYÉE'
-                                  : 'À PAYER',
+                          ? 'PAYÉE'
+                          : paid > 0
+                          ? 'PARTIELLEMENT PAYÉE'
+                          : 'À PAYER',
                       invoice.cancelled
                           ? _rose
                           : balance <= 0.009
-                              ? _green
-                              : paid > 0
-                                  ? PdfColor.fromInt(0xFFB45309)
-                                  : _primary,
+                          ? _green
+                          : paid > 0
+                          ? PdfColor.fromInt(0xFFB45309)
+                          : _primary,
                     ),
                   ],
                 ),
@@ -449,15 +453,11 @@ class PdfService {
     required Invoice invoice,
     required AppSettings settings,
     required List<Payment> payments,
-  }) =>
-      _preview(
-        'Facture ${invoice.number}',
-        () => buildInvoice(
-          invoice: invoice,
-          settings: settings,
-          payments: payments,
-        ),
-      );
+  }) => _preview(
+    'Facture ${invoice.number}',
+    () =>
+        buildInvoice(invoice: invoice, settings: settings, payments: payments),
+  );
 
   // -------------------------------------------------------------------------
   // Reçu
@@ -489,8 +489,12 @@ class PdfService {
               children: [
                 _text('MONTANT REÇU', size: 8, color: _muted, bold: true),
                 pw.SizedBox(height: 3),
-                _text(_money(payment.amount, settings),
-                    size: 22, bold: true, color: _green),
+                _text(
+                  _money(payment.amount, settings),
+                  size: 22,
+                  bold: true,
+                  color: _green,
+                ),
                 _text(
                   'Contre-valeur : ${_secondary(payment.amount, settings)}',
                   size: 8,
@@ -533,11 +537,10 @@ class PdfService {
   static Future<void> printReceipt({
     required Payment payment,
     required AppSettings settings,
-  }) =>
-      _preview('Reçu ${payment.number}', () => buildReceipt(
-            payment: payment,
-            settings: settings,
-          ));
+  }) => _preview(
+    'Reçu ${payment.number}',
+    () => buildReceipt(payment: payment, settings: settings),
+  );
 
   // -------------------------------------------------------------------------
   // Bon de commande
@@ -564,7 +567,12 @@ class PdfService {
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(32),
         header: (context) => context.pageNumber == 1
-            ? _pageHeader(settings, 'BON DE COMMANDE', order.number, order.createdAt)
+            ? _pageHeader(
+                settings,
+                'BON DE COMMANDE',
+                order.number,
+                order.createdAt,
+              )
             : pw.SizedBox(),
         footer: (context) => _footer(settings),
         build: (context) => [
@@ -591,7 +599,12 @@ class PdfService {
                   crossAxisAlignment: pw.CrossAxisAlignment.end,
                   children: [
                     _kv('Priorité', order.priority.label),
-                    _kv('Assignée à', order.assignedTo.isEmpty ? 'Non assignée' : order.assignedTo),
+                    _kv(
+                      'Assignée à',
+                      order.assignedTo.isEmpty
+                          ? 'Non assignée'
+                          : order.assignedTo,
+                    ),
                     _kv('Livraison', formatDate(order.dueDate)),
                   ],
                 ),
@@ -639,11 +652,10 @@ class PdfService {
     required Order order,
     required AppSettings settings,
     required List<Payment> payments,
-  }) =>
-      _preview(
-        'Commande ${order.number}',
-        () => buildOrder(order: order, settings: settings, payments: payments),
-      );
+  }) => _preview(
+    'Commande ${order.number}',
+    () => buildOrder(order: order, settings: settings, payments: payments),
+  );
 
   // -------------------------------------------------------------------------
   // Rapport d'activité
@@ -686,10 +698,7 @@ class PdfService {
       children: [
         pw.TableRow(
           decoration: const pw.BoxDecoration(color: _soft),
-          children: [
-            for (final header in headers)
-              _cell(header, bold: true),
-          ],
+          children: [for (final header in headers) _cell(header, bold: true)],
         ),
         for (final row in rows)
           pw.TableRow(
@@ -720,10 +729,16 @@ class PdfService {
     final expensesByCategory = store.expensesByCategory(start, end);
     final services = store.topServices(start, end);
     final products = store.topProducts(start, end);
-    final closures = store.closures
-        .where((closure) =>
-            !closure.date.isBefore(startOfDay(start)) &&
-            !closure.date.isAfter(endOfDay(end)))
+    final canCash = store.can(AppModule.cash);
+    final canInvoices = store.can(AppModule.invoices);
+    final canCatalog = store.can(AppModule.catalog);
+    final canOrders = store.can(AppModule.orders);
+    final closures = store.visibleClosures
+        .where(
+          (closure) =>
+              !closure.date.isBefore(startOfDay(start)) &&
+              !closure.date.isAfter(endOfDay(end)),
+        )
         .toList();
 
     final document = pw.Document(theme: _theme, title: 'Rapport d’activité');
@@ -732,12 +747,7 @@ class PdfService {
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(32),
         header: (context) => context.pageNumber == 1
-            ? _pageHeader(
-                settings,
-                'RAPPORT',
-                formatPeriod(start, end),
-                end,
-              )
+            ? _pageHeader(settings, 'RAPPORT', formatPeriod(start, end), end)
             : pw.SizedBox(),
         footer: (context) => _footer(settings),
         build: (context) => [
@@ -752,23 +762,41 @@ class PdfService {
           pw.Row(
             children: [
               _statBox('Recettes', _money(revenue, settings), _green),
-              pw.SizedBox(width: 6),
-              _statBox('Dépenses', _money(expenses, settings), _rose),
-              pw.SizedBox(width: 6),
-              _statBox('Bénéfice', _money(profit, settings),
-                  profit >= 0 ? _primary : _rose),
+              if (canCash) ...[
+                pw.SizedBox(width: 6),
+                _statBox('Dépenses', _money(expenses, settings), _rose),
+                pw.SizedBox(width: 6),
+                _statBox(
+                  'Bénéfice',
+                  _money(profit, settings),
+                  profit >= 0 ? _primary : _rose,
+                ),
+              ],
             ],
           ),
-          pw.SizedBox(height: 6),
-          pw.Row(
-            children: [
-              _statBox('Créances clients', _money(store.totalReceivables, settings), _rose),
-              pw.SizedBox(width: 6),
-              _statBox('Caisse théorique', _money(store.todayTheoreticalCash, settings), _primary),
-              pw.SizedBox(width: 6),
-              _statBox('Clôtures', '${closures.length}', _muted),
-            ],
-          ),
+          if (canInvoices || canCash) ...[
+            pw.SizedBox(height: 6),
+            pw.Row(
+              children: [
+                if (canInvoices)
+                  _statBox(
+                    'Créances clients',
+                    _money(store.totalReceivables, settings),
+                    _rose,
+                  ),
+                if (canCash) ...[
+                  if (canInvoices) pw.SizedBox(width: 6),
+                  _statBox(
+                    'Caisse théorique',
+                    _money(store.todayTheoreticalCash, settings),
+                    _primary,
+                  ),
+                  pw.SizedBox(width: 6),
+                  _statBox('Clôtures', '${closures.length}', _muted),
+                ],
+              ],
+            ),
+          ],
           pw.SizedBox(height: 16),
           _text('Recettes par activité', size: 10, bold: true),
           pw.SizedBox(height: 4),
@@ -805,21 +833,27 @@ class PdfService {
             ],
             flex: [3, 2, 1],
           ),
-          pw.SizedBox(height: 14),
-          _text('Dépenses par catégorie', size: 10, bold: true),
-          pw.SizedBox(height: 4),
-          _simpleTable(
-            ['Catégorie', 'Montant'],
-            [
-              for (final entry in expensesByCategory.entries)
-                if (entry.value != 0)
-                  [entry.key.label, _money(entry.value, settings)],
-            ],
-            flex: [4, 2],
-          ),
-          if (services.isNotEmpty) ...[
+          if (canCash) ...[
             pw.SizedBox(height: 14),
-            _text('Prestations les plus vendues (commandes)', size: 10, bold: true),
+            _text('Dépenses par catégorie', size: 10, bold: true),
+            pw.SizedBox(height: 4),
+            _simpleTable(
+              ['Catégorie', 'Montant'],
+              [
+                for (final entry in expensesByCategory.entries)
+                  if (entry.value != 0)
+                    [entry.key.label, _money(entry.value, settings)],
+              ],
+              flex: [4, 2],
+            ),
+          ],
+          if (canOrders && services.isNotEmpty) ...[
+            pw.SizedBox(height: 14),
+            _text(
+              'Prestations les plus vendues (commandes)',
+              size: 10,
+              bold: true,
+            ),
             pw.SizedBox(height: 4),
             _simpleTable(
               ['Prestation', 'Quantité', 'Chiffre'],
@@ -834,7 +868,7 @@ class PdfService {
               flex: [5, 1.2, 2],
             ),
           ],
-          if (products.isNotEmpty) ...[
+          if (canCatalog && products.isNotEmpty) ...[
             pw.SizedBox(height: 14),
             _text('Produits les plus vendus', size: 10, bold: true),
             pw.SizedBox(height: 4),
@@ -862,11 +896,10 @@ class PdfService {
     required AppStore store,
     required DateTime start,
     required DateTime end,
-  }) =>
-      _preview(
-        'Rapport ${formatDate(start)} - ${formatDate(end)}',
-        () => buildReport(store: store, start: start, end: end),
-      );
+  }) => _preview(
+    'Rapport ${formatDate(start)} - ${formatDate(end)}',
+    () => buildReport(store: store, start: start, end: end),
+  );
 
   // -------------------------------------------------------------------------
   // Rapport de caisse
@@ -889,7 +922,8 @@ class PdfService {
         break;
       }
     }
-    final opening = closure?.openingFloat ??
+    final opening =
+        closure?.openingFloat ??
         (store.suggestedOpeningFloat > 0 ? store.suggestedOpeningFloat : 0);
     final theoretical = opening + cashIn - cashOut;
     final counted = closure?.counted;
@@ -920,7 +954,11 @@ class PdfService {
             children: [
               _statBox('Théorique', _money(theoretical, settings), _primary),
               pw.SizedBox(width: 6),
-              _statBox('Compté', counted == null ? 'Non clôturée' : _money(counted, settings), _muted),
+              _statBox(
+                'Compté',
+                counted == null ? 'Non clôturée' : _money(counted, settings),
+                _muted,
+              ),
               pw.SizedBox(width: 6),
               _statBox(
                 'Écart',
@@ -994,11 +1032,10 @@ class PdfService {
   static Future<void> printCashReport({
     required AppStore store,
     required DateTime date,
-  }) =>
-      _preview(
-        'Caisse ${formatDate(date)}',
-        () => buildCashReport(store: store, date: date),
-      );
+  }) => _preview(
+    'Caisse ${formatDate(date)}',
+    () => buildCashReport(store: store, date: date),
+  );
 
   // -------------------------------------------------------------------------
   // Journal d'activité
@@ -1053,14 +1090,13 @@ class PdfService {
     required AppSettings settings,
     required DateTime start,
     required DateTime end,
-  }) =>
-      _preview(
-        'Journal ${formatDate(start)} - ${formatDate(end)}',
-        () => buildAuditReport(
-          entries: entries,
-          settings: settings,
-          start: start,
-          end: end,
-        ),
-      );
+  }) => _preview(
+    'Journal ${formatDate(start)} - ${formatDate(end)}',
+    () => buildAuditReport(
+      entries: entries,
+      settings: settings,
+      start: start,
+      end: end,
+    ),
+  );
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/access.dart';
 import '../core/formatters.dart';
 import '../core/theme.dart';
 import '../data/app_store.dart';
@@ -17,8 +18,9 @@ class DashboardPage extends StatelessWidget {
     final store = context.watch<AppStore>();
     final settings = store.settings;
     final now = DateTime.now();
-    final firstName =
-        (store.currentUser?.name ?? 'VisionX').split(RegExp(r'\s+')).first;
+    final firstName = (store.currentUser?.name ?? 'VisionX')
+        .split(RegExp(r'\s+'))
+        .first;
     final paymentsToday = store.paymentsBetween(now, now);
     final monthRevenue = store.revenueMonth;
     final monthExpenses = store.expensesMonth;
@@ -31,85 +33,249 @@ class DashboardPage extends StatelessWidget {
     final activeProjects = store.activeProjects;
 
     String money(double value) => formatMoney(
-          value,
-          symbol: settings.currencySymbol,
-          decimals: settings.currency == 'USD' ? 2 : 0,
-        );
+      value,
+      symbol: settings.currencySymbol,
+      decimals: settings.currency == 'USD' ? 2 : 0,
+    );
 
-    String secondary(double value) => '≈ ${formatMoney(
-          settings.toSecondary(value),
-          symbol: settings.secondarySymbol,
-          decimals: settings.secondaryCurrency == 'USD' ? 2 : 0,
-        )}';
+    String secondary(double value) =>
+        '≈ ${formatMoney(settings.toSecondary(value), symbol: settings.secondarySymbol, decimals: settings.secondaryCurrency == 'USD' ? 2 : 0)}';
+
+    final canCash = store.can(AppModule.cash);
+    final canInvoices = store.can(AppModule.invoices);
+    final canOrders = store.can(AppModule.orders);
+    final canPos = store.can(AppModule.pos);
+    final canCatalog = store.can(AppModule.catalog);
+    final canTrainings = store.can(AppModule.trainings);
+    final canProjects = store.can(AppModule.projects);
+    final canClients = store.can(AppModule.clients);
+    final canMarketing = store.can(AppModule.marketing);
+    final canReports = store.can(AppModule.reports);
+    final showFinance = canCash || canInvoices || canReports;
+    final financeTarget = canCash
+        ? 8
+        : canInvoices
+        ? 9
+        : canOrders
+        ? 2
+        : canTrainings
+        ? 5
+        : canProjects
+        ? 6
+        : 1;
 
     final stats = <Widget>[
-      StatCard(
-        label: 'Recettes du jour',
-        value: money(store.revenueToday),
-        icon: Icons.payments_rounded,
-        color: AppColors.green,
-        caption:
-            '${paymentsToday.length} encaissement${paymentsToday.length > 1 ? 's' : ''} aujourd’hui',
-        onTap: () => onNavigate(8),
-      ),
-      StatCard(
-        label: 'Recettes du mois',
-        value: money(monthRevenue),
-        icon: Icons.trending_up_rounded,
-        color: AppColors.primary,
-        caption: secondary(monthRevenue),
-        onTap: () => onNavigate(1),
-      ),
-      StatCard(
-        label: 'Bénéfice du mois',
-        value: money(profit),
-        icon: Icons.savings_rounded,
-        color: profit >= 0 ? AppColors.teal : AppColors.rose,
-        caption: 'Dépenses : ${money(monthExpenses)}',
-        onTap: () => onNavigate(1),
-      ),
-      StatCard(
-        label: 'Créances clients',
-        value: money(store.totalReceivables),
-        icon: Icons.pending_actions_rounded,
-        color: AppColors.rose,
-        caption: 'Soldes restant à recouvrer',
-        onTap: () => onNavigate(9),
-      ),
-      StatCard(
-        label: 'Caisse attendue',
-        value: money(store.todayTheoreticalCash),
-        icon: Icons.account_balance_wallet_rounded,
-        color: AppColors.amber,
-        caption: 'Fond de caisse : ${money(store.suggestedOpeningFloat)}',
-        onTap: () => onNavigate(8),
-      ),
-      StatCard(
-        label: 'Commandes en cours',
-        value: '${openOrders.length}',
-        icon: Icons.receipt_long_rounded,
-        color: AppColors.primary,
-        caption: urgent > 0 ? '$urgent urgente${urgent > 1 ? 's' : ''}' : 'Aucune urgence',
-        onTap: () => onNavigate(2),
-      ),
-      StatCard(
-        label: 'Stock faible',
-        value: '${lowStock.length}',
-        icon: Icons.warning_amber_rounded,
-        color: lowStock.isEmpty ? AppColors.teal : AppColors.rose,
-        caption: 'Produits au niveau du seuil',
-        onTap: () => onNavigate(4),
-      ),
-      StatCard(
-        label: 'Projets actifs',
-        value: '${activeProjects.length}',
-        icon: Icons.rocket_launch_rounded,
-        color: AppColors.violet,
-        caption:
-            '${store.activeTrainingsCount} formations • ${store.enrollments.length} inscrits',
-        onTap: () => onNavigate(6),
-      ),
+      if (showFinance) ...[
+        StatCard(
+          label: 'Recettes du jour',
+          value: money(store.revenueToday),
+          icon: Icons.payments_rounded,
+          color: AppColors.green,
+          caption:
+              '${paymentsToday.length} encaissement${paymentsToday.length > 1 ? 's' : ''} aujourd’hui',
+          onTap: () => onNavigate(financeTarget),
+        ),
+        StatCard(
+          label: 'Recettes du mois',
+          value: money(monthRevenue),
+          icon: Icons.trending_up_rounded,
+          color: AppColors.primary,
+          caption: secondary(monthRevenue),
+          onTap: () => onNavigate(canReports ? 1 : financeTarget),
+        ),
+      ],
+      if (canCash) ...[
+        StatCard(
+          label: 'Bénéfice du mois',
+          value: money(profit),
+          icon: Icons.savings_rounded,
+          color: profit >= 0 ? AppColors.teal : AppColors.rose,
+          caption: 'Dépenses : ${money(monthExpenses)}',
+          onTap: () => onNavigate(1),
+        ),
+        StatCard(
+          label: 'Caisse attendue',
+          value: money(store.todayTheoreticalCash),
+          icon: Icons.account_balance_wallet_rounded,
+          color: AppColors.amber,
+          caption: 'Fond de caisse : ${money(store.suggestedOpeningFloat)}',
+          onTap: () => onNavigate(8),
+        ),
+      ],
+      if (showFinance)
+        StatCard(
+          label: 'Créances clients',
+          value: money(store.totalReceivables),
+          icon: Icons.pending_actions_rounded,
+          color: AppColors.rose,
+          caption: 'Soldes restant à recouvrer',
+          onTap: () => onNavigate(canInvoices ? 9 : financeTarget),
+        ),
+      if (canOrders)
+        StatCard(
+          label: 'Commandes en cours',
+          value: '${openOrders.length}',
+          icon: Icons.receipt_long_rounded,
+          color: AppColors.primary,
+          caption: urgent > 0
+              ? '$urgent urgente${urgent > 1 ? 's' : ''}'
+              : 'Aucune urgence',
+          onTap: () => onNavigate(2),
+        ),
+      if (canCatalog)
+        StatCard(
+          label: 'Stock faible',
+          value: '${lowStock.length}',
+          icon: Icons.warning_amber_rounded,
+          color: lowStock.isEmpty ? AppColors.teal : AppColors.rose,
+          caption: 'Produits au niveau du seuil',
+          onTap: () => onNavigate(4),
+        ),
+      if (canProjects)
+        StatCard(
+          label: 'Projets actifs',
+          value: '${activeProjects.length}',
+          icon: Icons.rocket_launch_rounded,
+          color: AppColors.violet,
+          caption: canTrainings
+              ? '${store.activeTrainingsCount} formations • ${store.visibleEnrollments.length} inscrits'
+              : 'Projets en cours',
+          onTap: () => onNavigate(6),
+        ),
+      if (canTrainings && !canProjects)
+        StatCard(
+          label: 'Formations actives',
+          value: '${store.activeTrainingsCount}',
+          icon: Icons.school_rounded,
+          color: AppColors.cyan,
+          caption: '${store.visibleEnrollments.length} inscription(s)',
+          onTap: () => onNavigate(5),
+        ),
+      if (canMarketing)
+        StatCard(
+          label: 'Réseaux sociaux',
+          value:
+              '${store.connectedSocialAccounts}/${store.visibleSocialAccounts.length}',
+          icon: Icons.campaign_rounded,
+          color: AppColors.violet,
+          caption:
+              '${store.upcomingSocialPostsCount} publication(s) • ${store.activeCampaignsCount} campagne(s)',
+          onTap: () => onNavigate(13),
+        ),
     ];
+
+    final quickActionsCard = AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionTitle(
+            title: 'Actions rapides',
+            subtitle: 'Les gestes de votre service',
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              if (canOrders)
+                _QuickAction(
+                  icon: Icons.add_card_rounded,
+                  label: 'Commande',
+                  color: AppColors.primary,
+                  onTap: () => onNavigate(2),
+                ),
+              if (canPos)
+                _QuickAction(
+                  icon: Icons.shopping_cart_checkout_rounded,
+                  label: 'Vente',
+                  color: AppColors.teal,
+                  onTap: () => onNavigate(3),
+                ),
+              if (canCash) ...[
+                _QuickAction(
+                  icon: Icons.payments_rounded,
+                  label: 'Encaisser',
+                  color: AppColors.green,
+                  onTap: () => onNavigate(8),
+                ),
+                _QuickAction(
+                  icon: Icons.receipt_rounded,
+                  label: 'Dépense',
+                  color: AppColors.rose,
+                  onTap: () => onNavigate(8),
+                ),
+              ],
+              if (canTrainings)
+                _QuickAction(
+                  icon: Icons.school_rounded,
+                  label: 'Inscription',
+                  color: AppColors.violet,
+                  onTap: () => onNavigate(5),
+                ),
+              if (canProjects)
+                _QuickAction(
+                  icon: Icons.rocket_launch_rounded,
+                  label: 'Projet',
+                  color: AppColors.amber,
+                  onTap: () => onNavigate(6),
+                ),
+              if (canClients)
+                _QuickAction(
+                  icon: Icons.person_add_alt_rounded,
+                  label: 'Client',
+                  color: AppColors.blue,
+                  onTap: () => onNavigate(7),
+                ),
+              if (canMarketing)
+                _QuickAction(
+                  icon: Icons.campaign_rounded,
+                  label: 'Marketing',
+                  color: AppColors.violet,
+                  onTap: () => onNavigate(13),
+                ),
+              if (canReports)
+                _QuickAction(
+                  icon: Icons.insights_rounded,
+                  label: 'Rapports',
+                  color: AppColors.teal,
+                  onTap: () => onNavigate(1),
+                ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.lightbulb_outline_rounded,
+                  size: 17,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    canCash
+                        ? 'Astuce : encaissez directement depuis une commande, '
+                              'une inscription ou un projet pour mettre à jour le solde.'
+                        : 'Chaque création, modification ou validation est '
+                              'enregistrée dans votre journal d’activité.',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(fontSize: 11, height: 1.4),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
 
     return AppPage(
       children: [
@@ -118,19 +284,22 @@ class DashboardPage extends StatelessWidget {
           subtitle:
               '${_upperFirst(formatLongDate(now))} — voici la situation de VisionX.',
           actions: [
-            FilledButton.icon(
-              onPressed: () => onNavigate(2),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Nouvelle commande'),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => onNavigate(3),
-              icon: const Icon(Icons.point_of_sale_rounded, size: 18),
-              label: const Text('Vente rapide'),
-            ),
+            if (canOrders)
+              FilledButton.icon(
+                onPressed: () => onNavigate(2),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Nouvelle commande'),
+              ),
+            if (canPos)
+              OutlinedButton.icon(
+                onPressed: () => onNavigate(3),
+                icon: const Icon(Icons.point_of_sale_rounded, size: 18),
+                label: const Text('Vente rapide'),
+              ),
           ],
         ),
-        if (store.clients.isEmpty &&
+        if (store.isAdmin &&
+            store.clients.isEmpty &&
             store.orders.isEmpty &&
             !store.settings.demoLoaded) ...[
           const SizedBox(height: 16),
@@ -148,181 +317,111 @@ class DashboardPage extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 20),
-        ResponsiveGrid(
-          minItemWidth: 225,
-          spacing: 14,
-          children: stats,
-        ),
+        ResponsiveGrid(minItemWidth: 225, spacing: 14, children: stats),
         const SizedBox(height: 18),
-        _Columns(
-          leftFlex: 5,
-          rightFlex: 3,
-          left: AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SectionTitle(
-                  title: 'Recettes des 7 derniers jours',
-                  subtitle: 'Encaissements toutes activités confondues',
-                  action: TextButton(
-                    onPressed: () => onNavigate(1),
-                    child: const Text('Rapports'),
+        if (showFinance)
+          _Columns(
+            leftFlex: 5,
+            rightFlex: 3,
+            left: AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SectionTitle(
+                    title: 'Recettes des 7 derniers jours',
+                    subtitle: 'Encaissements de votre périmètre',
+                    action: canReports
+                        ? TextButton(
+                            onPressed: () => onNavigate(1),
+                            child: const Text('Rapports'),
+                          )
+                        : null,
                   ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    MoneyText(
-                      store.last7DaysRevenue.fold<double>(
-                        0,
-                        (sum, point) => sum + point.value,
-                      ),
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.8,
-                          ),
-                    ),
-                    const SizedBox(width: 10),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: SecondaryMoney(
+                  const SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      MoneyText(
                         store.last7DaysRevenue.fold<double>(
                           0,
                           (sum, point) => sum + point.value,
                         ),
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.8,
+                            ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                MiniBarChart(
-                  points: store.last7DaysRevenue,
-                  height: 185,
-                  color: AppColors.primary,
-                  showValues: true,
-                ),
-              ],
-            ),
-          ),
-          right: AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SectionTitle(
-                  title: 'Actions rapides',
-                  subtitle: 'Les gestes du quotidien',
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    _QuickAction(
-                      icon: Icons.add_card_rounded,
-                      label: 'Commande',
-                      color: AppColors.primary,
-                      onTap: () => onNavigate(2),
-                    ),
-                    _QuickAction(
-                      icon: Icons.shopping_cart_checkout_rounded,
-                      label: 'Vente',
-                      color: AppColors.teal,
-                      onTap: () => onNavigate(3),
-                    ),
-                    _QuickAction(
-                      icon: Icons.payments_rounded,
-                      label: 'Encaisser',
-                      color: AppColors.green,
-                      onTap: () => onNavigate(8),
-                    ),
-                    _QuickAction(
-                      icon: Icons.receipt_rounded,
-                      label: 'Dépense',
-                      color: AppColors.rose,
-                      onTap: () => onNavigate(8),
-                    ),
-                    _QuickAction(
-                      icon: Icons.school_rounded,
-                      label: 'Inscription',
-                      color: AppColors.violet,
-                      onTap: () => onNavigate(5),
-                    ),
-                    _QuickAction(
-                      icon: Icons.rocket_launch_rounded,
-                      label: 'Projet',
-                      color: AppColors.amber,
-                      onTap: () => onNavigate(6),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Container(
-                  padding: const EdgeInsets.all(13),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        Icons.lightbulb_outline_rounded,
-                        size: 17,
-                        color: AppColors.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Astuce : encaissez directement depuis une commande, '
-                          'une inscription ou un projet pour mettre à jour le solde.',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                fontSize: 11,
-                                height: 1.4,
-                              ),
+                      const SizedBox(width: 10),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: SecondaryMoney(
+                          store.last7DaysRevenue.fold<double>(
+                            0,
+                            (sum, point) => sum + point.value,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  MiniBarChart(
+                    points: store.last7DaysRevenue,
+                    height: 185,
+                    color: AppColors.primary,
+                    showValues: true,
+                  ),
+                ],
+              ),
             ),
-          ),
-        ),
+            right: quickActionsCard,
+          )
+        else
+          quickActionsCard,
+        if (canOrders || canCatalog) ...[
+          const SizedBox(height: 18),
+          if (canOrders && canCatalog)
+            _Columns(
+              left: _UpcomingCard(
+                orders: openOrders,
+                onSeeAll: () => onNavigate(2),
+              ),
+              right: _LowStockCard(
+                products: lowStock,
+                onSeeAll: () => onNavigate(4),
+              ),
+            )
+          else if (canOrders)
+            _UpcomingCard(orders: openOrders, onSeeAll: () => onNavigate(2))
+          else
+            _LowStockCard(products: lowStock, onSeeAll: () => onNavigate(4)),
+        ],
         const SizedBox(height: 18),
-        _Columns(
-          left: _UpcomingCard(
-            orders: openOrders,
-            onSeeAll: () => onNavigate(2),
-          ),
-          right: _LowStockCard(
-            products: lowStock,
-            onSeeAll: () => onNavigate(4),
-          ),
-        ),
-        const SizedBox(height: 18),
-        _Columns(
-          leftFlex: 4,
-          rightFlex: 3,
-          left: _ActivityCard(
+        if (canProjects)
+          _Columns(
+            leftFlex: 4,
+            rightFlex: 3,
+            left: _ActivityCard(
+              audits: store.sortedAudits.take(7).toList(),
+              onSeeAll: () => onNavigate(11),
+            ),
+            right: _ProjectsCard(
+              projects: activeProjects.take(3).toList(),
+              onSeeAll: () => onNavigate(6),
+            ),
+          )
+        else
+          _ActivityCard(
             audits: store.sortedAudits.take(7).toList(),
             onSeeAll: () => onNavigate(11),
           ),
-          right: _ProjectsCard(
-            projects: activeProjects.take(3).toList(),
-            onSeeAll: () => onNavigate(6),
-          ),
-        ),
       ],
     );
   }
 }
 
 class _WelcomeCard extends StatelessWidget {
-  const _WelcomeCard({
-    required this.onAddClient,
-    required this.onLoadDemo,
-  });
+  const _WelcomeCard({required this.onAddClient, required this.onLoadDemo});
 
   final VoidCallback onAddClient;
   final VoidCallback onLoadDemo;
@@ -344,8 +443,11 @@ class _WelcomeCard extends StatelessWidget {
               color: AppColors.primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(13),
             ),
-            child: const Icon(Icons.waving_hand_rounded,
-                color: AppColors.primary, size: 22),
+            child: const Icon(
+              Icons.waving_hand_rounded,
+              color: AppColors.primary,
+              size: 22,
+            ),
           ),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 620),
@@ -354,17 +456,17 @@ class _WelcomeCard extends StatelessWidget {
               children: [
                 Text(
                   'Bienvenue dans VisionX',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   'Commencez par ajouter vos clients, ou chargez un jeu de données '
                   'de démonstration pour explorer toutes les fonctionnalités.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -442,9 +544,7 @@ class _UpcomingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final withDue = orders
-        .where((order) => order.dueDate != null)
-        .toList()
+    final withDue = orders.where((order) => order.dueDate != null).toList()
       ..sort((a, b) => a.dueDate!.compareTo(b.dueDate!));
     final items = withDue.take(5).toList();
     return AppCard(
@@ -464,7 +564,8 @@ class _UpcomingCard extends StatelessWidget {
             const EmptyState(
               icon: Icons.event_available_rounded,
               title: 'Aucune échéance',
-              message: 'Les commandes avec une date de livraison apparaîtront ici.',
+              message:
+                  'Les commandes avec une date de livraison apparaîtront ici.',
             )
           else
             for (final order in items) ...[
@@ -499,13 +600,13 @@ class _UpcomingRow extends StatelessWidget {
     final color = days < 0
         ? AppColors.rose
         : days <= 2
-            ? AppColors.amber
-            : AppColors.teal;
+        ? AppColors.amber
+        : AppColors.teal;
     final label = days < 0
         ? '${-days} j de retard'
         : days == 0
-            ? 'Aujourd’hui'
-            : 'J-$days';
+        ? 'Aujourd’hui'
+        : 'J-$days';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
@@ -693,7 +794,9 @@ class _ActivityCard extends StatelessWidget {
                           children: [
                             TextSpan(
                               text: '${entry.action} ',
-                              style: const TextStyle(fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             TextSpan(text: entry.details),
                           ],
@@ -701,21 +804,20 @@ class _ActivityCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontSize: 11.5,
-                              height: 1.35,
-                            ),
+                          fontSize: 11.5,
+                          height: 1.35,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Text(
                       formatDateTime(entry.date),
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            fontSize: 9,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant
-                                .withValues(alpha: 0.7),
-                          ),
+                        fontSize: 9,
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                      ),
                     ),
                   ],
                 ),
@@ -752,7 +854,8 @@ class _ProjectsCard extends StatelessWidget {
             const EmptyState(
               icon: Icons.rocket_launch_outlined,
               title: 'Aucun projet actif',
-              message: 'Créez un projet web ou logiciel pour suivre son avancement.',
+              message:
+                  'Créez un projet web ou logiciel pour suivre son avancement.',
             )
           else
             for (final project in projects)
@@ -799,8 +902,9 @@ class _ProjectsCard extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: project.progress.clamp(0, 1),
                         minHeight: 5,
-                        backgroundColor:
-                            projectStatusColor(project.status).withValues(alpha: 0.1),
+                        backgroundColor: projectStatusColor(
+                          project.status,
+                        ).withValues(alpha: 0.1),
                         color: projectStatusColor(project.status),
                       ),
                     ),
@@ -833,11 +937,7 @@ class _Columns extends StatelessWidget {
         if (constraints.maxWidth < 980) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              left,
-              const SizedBox(height: 16),
-              right,
-            ],
+            children: [left, const SizedBox(height: 16), right],
           );
         }
         return Row(
@@ -865,15 +965,15 @@ String _upperFirst(String value) {
 }
 
 IconData _moduleIcon(String module) => switch (module) {
-      'Commandes' => Icons.receipt_long_rounded,
-      'Ventes' => Icons.point_of_sale_rounded,
-      'Caisse' => Icons.payments_rounded,
-      'Clients' => Icons.people_alt_rounded,
-      'Formations' => Icons.school_rounded,
-      'Projets' => Icons.rocket_launch_rounded,
-      'Stock' || 'Catalogue' => Icons.inventory_2_rounded,
-      'Factures' => Icons.description_rounded,
-      'Personnel' => Icons.badge_rounded,
-      'Authentification' => Icons.lock_outline_rounded,
-      _ => Icons.circle_outlined,
-    };
+  'Commandes' => Icons.receipt_long_rounded,
+  'Ventes' => Icons.point_of_sale_rounded,
+  'Caisse' => Icons.payments_rounded,
+  'Clients' => Icons.people_alt_rounded,
+  'Formations' => Icons.school_rounded,
+  'Projets' => Icons.rocket_launch_rounded,
+  'Stock' || 'Catalogue' => Icons.inventory_2_rounded,
+  'Factures' => Icons.description_rounded,
+  'Personnel' => Icons.badge_rounded,
+  'Authentification' => Icons.lock_outline_rounded,
+  _ => Icons.circle_outlined,
+};

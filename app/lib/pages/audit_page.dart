@@ -50,7 +50,9 @@ class _AuditPageState extends State<AuditPage> {
       1 => endOfDay(now),
       2 => endOfMonth(now),
       3 => DateTime(now.year, 12, 31, 23, 59, 59, 999),
-      _ => endOfDay(_customEnd.isBefore(_customStart) ? _customStart : _customEnd),
+      _ => endOfDay(
+        _customEnd.isBefore(_customStart) ? _customStart : _customEnd,
+      ),
     };
   }
 
@@ -74,24 +76,28 @@ class _AuditPageState extends State<AuditPage> {
   Widget build(BuildContext context) {
     final store = context.watch<AppStore>();
     final entries = _filtered(store);
-    final today = store.audits
+    final today = store.visibleAudits
         .where((entry) => isSameDay(entry.date, DateTime.now()))
         .length;
-    final users = store.audits.map((entry) => entry.userName).toSet();
+    final users = store.visibleAudits.map((entry) => entry.userName).toSet();
     final deletions = entries
-        .where((entry) =>
-            entry.action.toLowerCase().contains('suppression') ||
-            entry.action.toLowerCase().contains('annulation'))
+        .where(
+          (entry) =>
+              entry.action.toLowerCase().contains('suppression') ||
+              entry.action.toLowerCase().contains('annulation'),
+        )
         .length;
-    final modules = store.audits.map((entry) => entry.module).toSet().toList()
-      ..sort();
+    final modules =
+        store.visibleAudits.map((entry) => entry.module).toSet().toList()
+          ..sort();
 
     return AppPage(
       children: [
         PageHeader(
           title: 'Journal d’audit',
-          subtitle:
-              'Chaque action est horodatée et signée. Le journal est en lecture seule pour préserver la preuve.',
+          subtitle: store.isAdmin
+              ? 'Chaque action est horodatée et signée. Le journal est en lecture seule pour préserver la preuve.'
+              : 'Vos actions personnelles, horodatées et signées. Le DG conserve la vue complète.',
           actions: [
             OutlinedButton.icon(
               onPressed: entries.isEmpty ? null : () => _copy(context, entries),
@@ -180,8 +186,7 @@ class _AuditPageState extends State<AuditPage> {
                                 child: Text(module),
                               ),
                           ],
-                          onChanged: (value) =>
-                              setState(() => _module = value),
+                          onChanged: (value) => setState(() => _module = value),
                         ),
                       ),
                       SizedBox(
@@ -216,15 +221,13 @@ class _AuditPageState extends State<AuditPage> {
                 children: [
                   for (var index = 0; index < 5; index++)
                     ChoiceChip(
-                      label: Text(
-                        switch (index) {
-                          0 => 'Aujourd’hui',
-                          1 => '7 jours',
-                          2 => 'Ce mois',
-                          3 => 'Cette année',
-                          _ => 'Personnalisé',
-                        },
-                      ),
+                      label: Text(switch (index) {
+                        0 => 'Aujourd’hui',
+                        1 => '7 jours',
+                        2 => 'Ce mois',
+                        3 => 'Cette année',
+                        _ => 'Personnalisé',
+                      }),
                       selected: _period == index,
                       onSelected: (_) => setState(() => _period = index),
                     ),
@@ -256,7 +259,7 @@ class _AuditPageState extends State<AuditPage> {
               const SizedBox(height: 12),
               InfoBanner(
                 message:
-                    '${formatPeriod(_start, _end)} • ${entries.length} action(s) affichée(s) sur ${store.audits.length} conservée(s).',
+                    '${formatPeriod(_start, _end)} • ${entries.length} action(s) affichée(s) sur ${store.visibleAudits.length} conservée(s).',
                 icon: Icons.filter_alt_outlined,
               ),
               const SizedBox(height: 12),
@@ -283,12 +286,11 @@ class _AuditPageState extends State<AuditPage> {
                           const SizedBox(width: 6),
                           Text(
                             formatLongDate(entries[index].date),
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
+                            style: Theme.of(context).textTheme.labelSmall
                                 ?.copyWith(
-                                  color:
-                                      Theme.of(context).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 10,
                                 ),
@@ -307,9 +309,9 @@ class _AuditPageState extends State<AuditPage> {
                   child: Text(
                     'Le PDF reprend jusqu’à 250 lignes ; le stockage local conserve les 3 000 dernières actions.',
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 9,
-                        ),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 9,
+                    ),
                   ),
                 ),
             ],
@@ -341,8 +343,10 @@ class _AuditPageState extends State<AuditPage> {
 
   Future<void> _copy(BuildContext context, List<AuditEntry> entries) async {
     final text = entries
-        .map((entry) =>
-            '${formatDateTime(entry.date)} | ${entry.userName} | ${entry.module} | ${entry.action} | ${entry.details}')
+        .map(
+          (entry) =>
+              '${formatDateTime(entry.date)} | ${entry.userName} | ${entry.module} | ${entry.action} | ${entry.details}',
+        )
         .join('\n');
     await Clipboard.setData(ClipboardData(text: text));
     if (!context.mounted) return;
@@ -416,7 +420,8 @@ class _AuditRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = _moduleColor(entry.module);
-    final sensitive = entry.action.toLowerCase().contains('suppression') ||
+    final sensitive =
+        entry.action.toLowerCase().contains('suppression') ||
         entry.action.toLowerCase().contains('annulation');
     return InkWell(
       borderRadius: BorderRadius.circular(10),

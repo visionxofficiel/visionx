@@ -28,3 +28,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/visionx-logo.png
+    - assets/visionx-mark.png
+    - assets/visionx-wordmark.png

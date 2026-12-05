@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/access.dart';
 import '../core/formatters.dart';
 import '../core/security.dart';
 import '../models/models.dart';
@@ -73,6 +74,10 @@ class AppStore extends ChangeNotifier {
   List<Invoice> invoices = [];
   List<CashClosure> closures = [];
   List<AuditEntry> audits = [];
+  List<SocialAccount> socialAccounts = [];
+  List<SocialPost> socialPosts = [];
+  List<MarketingCampaign> campaigns = [];
+  List<CommunicationChannel> communicationChannels = [];
 
   AppUser? currentUser;
   Timer? _saveTimer;
@@ -112,7 +117,9 @@ class AppStore extends ChangeNotifier {
 
   void _apply(Map<String, dynamic> data) {
     settings = data['settings'] is Map
-        ? AppSettings.fromJson(Map<String, dynamic>.from(data['settings'] as Map))
+        ? AppSettings.fromJson(
+            Map<String, dynamic>.from(data['settings'] as Map),
+          )
         : AppSettings.defaults();
     users = _parseList(data['users'], AppUser.fromJson);
     clients = _parseList(data['clients'], Client.fromJson);
@@ -129,7 +136,15 @@ class AppStore extends ChangeNotifier {
     invoices = _parseList(data['invoices'], Invoice.fromJson);
     closures = _parseList(data['closures'], CashClosure.fromJson);
     audits = _parseList(data['audits'], AuditEntry.fromJson);
-    _updatedAt = DateTime.tryParse(data['updatedAt']?.toString() ?? '') ??
+    socialAccounts = _parseList(data['socialAccounts'], SocialAccount.fromJson);
+    socialPosts = _parseList(data['socialPosts'], SocialPost.fromJson);
+    campaigns = _parseList(data['campaigns'], MarketingCampaign.fromJson);
+    communicationChannels = _parseList(
+      data['communicationChannels'],
+      CommunicationChannel.fromJson,
+    );
+    _updatedAt =
+        DateTime.tryParse(data['updatedAt']?.toString() ?? '') ??
         DateTime.fromMillisecondsSinceEpoch(0);
     currentUser = null;
     if (users.isEmpty) {
@@ -152,25 +167,31 @@ class AppStore extends ChangeNotifier {
   }
 
   Map<String, dynamic> _dataMap() => {
-        'version': 1,
-        'updatedAt': _updatedAt.toUtc().toIso8601String(),
-        'settings': settings.toJson(),
-        'users': users.map((item) => item.toJson()).toList(),
-        'clients': clients.map((item) => item.toJson()).toList(),
-        'services': services.map((item) => item.toJson()).toList(),
-        'products': products.map((item) => item.toJson()).toList(),
-        'stockMoves': stockMoves.map((item) => item.toJson()).toList(),
-        'orders': orders.map((item) => item.toJson()).toList(),
-        'sales': sales.map((item) => item.toJson()).toList(),
-        'payments': payments.map((item) => item.toJson()).toList(),
-        'expenses': expenses.map((item) => item.toJson()).toList(),
-        'trainings': trainings.map((item) => item.toJson()).toList(),
-        'enrollments': enrollments.map((item) => item.toJson()).toList(),
-        'projects': projects.map((item) => item.toJson()).toList(),
-        'invoices': invoices.map((item) => item.toJson()).toList(),
-        'closures': closures.map((item) => item.toJson()).toList(),
-        'audits': audits.map((item) => item.toJson()).toList(),
-      };
+    'version': 1,
+    'updatedAt': _updatedAt.toUtc().toIso8601String(),
+    'settings': settings.toJson(),
+    'users': users.map((item) => item.toJson()).toList(),
+    'clients': clients.map((item) => item.toJson()).toList(),
+    'services': services.map((item) => item.toJson()).toList(),
+    'products': products.map((item) => item.toJson()).toList(),
+    'stockMoves': stockMoves.map((item) => item.toJson()).toList(),
+    'orders': orders.map((item) => item.toJson()).toList(),
+    'sales': sales.map((item) => item.toJson()).toList(),
+    'payments': payments.map((item) => item.toJson()).toList(),
+    'expenses': expenses.map((item) => item.toJson()).toList(),
+    'trainings': trainings.map((item) => item.toJson()).toList(),
+    'enrollments': enrollments.map((item) => item.toJson()).toList(),
+    'projects': projects.map((item) => item.toJson()).toList(),
+    'invoices': invoices.map((item) => item.toJson()).toList(),
+    'closures': closures.map((item) => item.toJson()).toList(),
+    'audits': audits.map((item) => item.toJson()).toList(),
+    'socialAccounts': socialAccounts.map((item) => item.toJson()).toList(),
+    'socialPosts': socialPosts.map((item) => item.toJson()).toList(),
+    'campaigns': campaigns.map((item) => item.toJson()).toList(),
+    'communicationChannels': communicationChannels
+        .map((item) => item.toJson())
+        .toList(),
+  };
 
   Future<void> _saveNow({bool push = true}) async {
     try {
@@ -224,7 +245,8 @@ class AppStore extends ChangeNotifier {
   Future<void> _syncWithCloud({String? preserveUsername}) async {
     if (!CloudSync.instance.isAuthenticated) return;
     final username = preserveUsername ?? currentUser?.username;
-    final localUser = currentUser ??
+    final localUser =
+        currentUser ??
         users
             .where(
               (user) =>
@@ -246,8 +268,7 @@ class AppStore extends ChangeNotifier {
         if (username != null) {
           final found = users
               .where(
-                (user) =>
-                    user.username.toLowerCase() == username.toLowerCase(),
+                (user) => user.username.toLowerCase() == username.toLowerCase(),
               )
               .firstOrNull;
           if (found != null) {
@@ -255,8 +276,9 @@ class AppStore extends ChangeNotifier {
                 found.passwordHash != localUser.passwordHash) {
               final index = users.indexWhere((user) => user.id == found.id);
               if (index >= 0) {
-                users[index] =
-                    found.copyWith(passwordHash: localUser.passwordHash);
+                users[index] = found.copyWith(
+                  passwordHash: localUser.passwordHash,
+                );
                 currentUser = users[index];
                 changed = true;
               }
@@ -275,8 +297,9 @@ class AppStore extends ChangeNotifier {
         lastCloudError = null;
         notifyListeners();
         if (changed) _scheduleCloudPush();
-      } else if (_updatedAt
-          .isAfter(remoteTime.add(const Duration(seconds: 1)))) {
+      } else if (_updatedAt.isAfter(
+        remoteTime.add(const Duration(seconds: 1)),
+      )) {
         await _pushToCloud();
       } else {
         lastCloudSync = DateTime.now();
@@ -291,7 +314,11 @@ class AppStore extends ChangeNotifier {
   }
 
   Future<bool> connectCloud(String email, String password) async {
-    final ok = await CloudSync.instance.signIn(email: email, password: password);
+    _requireAdmin();
+    final ok = await CloudSync.instance.signIn(
+      email: email,
+      password: password,
+    );
     if (ok) {
       await _syncWithCloud(preserveUsername: currentUser?.username);
     }
@@ -300,12 +327,14 @@ class AppStore extends ChangeNotifier {
   }
 
   Future<void> disconnectCloud() async {
+    _requireAdmin();
     await CloudSync.instance.signOut();
     lastCloudSync = null;
     notifyListeners();
   }
 
   Future<void> syncCloudNow() async {
+    _requireAdmin();
     await _syncWithCloud(preserveUsername: currentUser?.username);
   }
 
@@ -380,6 +409,150 @@ class AppStore extends ChangeNotifier {
 
   String get currentUserName => currentUser?.name ?? 'Système';
 
+  // -------------------------------------------------------------------------
+  // Droits d'accès par service
+  // -------------------------------------------------------------------------
+
+  bool get isAdmin => currentUser?.role == UserRole.dg;
+
+  bool can(AppModule module) =>
+      currentUser?.role.modules.contains(module) ?? false;
+
+  void _require(AppModule module) {
+    if (!can(module)) {
+      throw StateError(
+        'Accès refusé : votre profil ne dispose pas du module « ${module.label} ».',
+      );
+    }
+  }
+
+  void _requireAdmin() {
+    if (!isAdmin) {
+      throw StateError('Action réservée à la Direction Générale.');
+    }
+  }
+
+  bool _canSeeSource(PaymentSource source) => switch (source) {
+    PaymentSource.commande => can(AppModule.orders),
+    PaymentSource.vente => can(AppModule.pos),
+    PaymentSource.formation => can(AppModule.trainings),
+    PaymentSource.projet => can(AppModule.projects),
+    PaymentSource.divers => can(AppModule.cash),
+  };
+
+  void _requirePayment(PaymentSource source) {
+    if (isAdmin || can(AppModule.cash) || can(AppModule.invoices)) return;
+    if (_canSeeSource(source)) return;
+    throw StateError(
+      'Accès refusé : vous ne pouvez pas enregistrer ce type d’encaissement.',
+    );
+  }
+
+  List<AuditEntry> get visibleAudits {
+    final user = currentUser;
+    if (user == null) return const [];
+    if (isAdmin) return audits;
+    return audits
+        .where(
+          (entry) =>
+              entry.userId == user.id ||
+              (entry.userId.isEmpty && entry.userName == user.name),
+        )
+        .toList();
+  }
+
+  List<AppUser> get visibleUsers {
+    final user = currentUser;
+    if (user == null) return const [];
+    return isAdmin ? users : [user];
+  }
+
+  List<Order> get visibleOrders => can(AppModule.orders) ? orders : const [];
+
+  List<Sale> get visibleSales => can(AppModule.pos) ? sales : const [];
+
+  List<Payment> get visiblePayments {
+    if (isAdmin || can(AppModule.cash)) return payments;
+    return payments.where((payment) {
+      if (payment.sourceType == PaymentSource.divers) return false;
+      return _canSeeSource(payment.sourceType);
+    }).toList();
+  }
+
+  List<Expense> get visibleExpenses =>
+      can(AppModule.cash) ? expenses : const [];
+
+  List<Training> get visibleTrainings =>
+      can(AppModule.trainings) ? trainings : const [];
+
+  List<Enrollment> get visibleEnrollments =>
+      can(AppModule.trainings) ? enrollments : const [];
+
+  List<Project> get visibleProjects =>
+      can(AppModule.projects) ? projects : const [];
+
+  List<Invoice> get visibleInvoices {
+    if (isAdmin || can(AppModule.cash)) return invoices;
+    return invoices.where((invoice) {
+      if (invoice.sourceType == PaymentSource.divers) return false;
+      return _canSeeSource(invoice.sourceType);
+    }).toList();
+  }
+
+  List<CashClosure> get visibleClosures =>
+      can(AppModule.cash) ? closures : const [];
+
+  List<Client> get visibleClients =>
+      can(AppModule.clients) ? clients : const [];
+
+  List<Product> get visibleProducts =>
+      can(AppModule.catalog) ? products : const [];
+
+  List<ServiceItem> get visibleServices =>
+      can(AppModule.catalog) || can(AppModule.orders) ? services : const [];
+
+  List<StockMove> get visibleStockMoves =>
+      can(AppModule.catalog) ? stockMoves : const [];
+
+  List<SocialAccount> get visibleSocialAccounts =>
+      can(AppModule.marketing) ? socialAccounts : const [];
+
+  List<SocialPost> get visibleSocialPosts =>
+      can(AppModule.marketing) ? socialPosts : const [];
+
+  List<MarketingCampaign> get visibleCampaigns =>
+      can(AppModule.marketing) ? campaigns : const [];
+
+  List<CommunicationChannel> get visibleCommunicationChannels =>
+      can(AppModule.marketing) ? communicationChannels : const [];
+
+  List<AuditEntry> get sortedVisibleAudits =>
+      [...visibleAudits]..sort((a, b) => b.date.compareTo(a.date));
+
+  int get connectedSocialAccounts => visibleSocialAccounts
+      .where((account) => account.status == SocialAccountStatus.connecte)
+      .length;
+
+  int get totalSocialFollowers => visibleSocialAccounts.fold<int>(
+    0,
+    (sum, account) => sum + account.followers,
+  );
+
+  int get upcomingSocialPostsCount {
+    final now = DateTime.now();
+    return visibleSocialPosts.where((post) {
+      if (post.status == SocialPostStatus.publie ||
+          post.status == SocialPostStatus.annule) {
+        return false;
+      }
+      return post.scheduledAt == null || post.scheduledAt!.isAfter(now);
+    }).length;
+  }
+
+  int get activeCampaignsCount => visibleCampaigns
+      .where((campaign) => campaign.status == CampaignStatus.active)
+      .length;
+
   Future<bool> login(String username, String password) async {
     final normalized = username.trim().toLowerCase();
     AppUser? found;
@@ -407,13 +580,13 @@ class AppStore extends ChangeNotifier {
     return true;
   }
 
-  Future<void> _connectCloudAfterLogin(
-    String username,
-    String password,
-  ) async {
+  Future<void> _connectCloudAfterLogin(String username, String password) async {
     if (!CloudSync.instance.isReady) return;
     if (!CloudSync.instance.isAuthenticated) {
-      final ok = await CloudSync.instance.signInWithUsername(username, password);
+      final ok = await CloudSync.instance.signInWithUsername(
+        username,
+        password,
+      );
       if (!ok) {
         notifyListeners();
         return;
@@ -437,10 +610,7 @@ class AppStore extends ChangeNotifier {
     currentUser = null;
     _saveTimer?.cancel();
     await _saveNow(push: false);
-    await _pushToCloud().timeout(
-      const Duration(seconds: 8),
-      onTimeout: () {},
-    );
+    await _pushToCloud().timeout(const Duration(seconds: 8), onTimeout: () {});
     await CloudSync.instance.signOut();
     notifyListeners();
   }
@@ -460,6 +630,7 @@ class AppStore extends ChangeNotifier {
     required UserRole role,
     String phone = '',
   }) {
+    _requireAdmin();
     if (name.trim().isEmpty) throw StateError('Le nom est obligatoire.');
     if (username.trim().isEmpty) {
       throw StateError('Le nom d’utilisateur est obligatoire.');
@@ -491,13 +662,30 @@ class AppStore extends ChangeNotifier {
   AppUser updateUser(AppUser user, {String? newPassword}) {
     final index = users.indexWhere((item) => item.id == user.id);
     if (index < 0) throw StateError('Utilisateur introuvable.');
+    final existing = users[index];
+    if (!isAdmin) {
+      final current = currentUser;
+      if (current == null || user.id != current.id) {
+        throw StateError(
+          'Vous ne pouvez modifier que votre propre fiche personnel.',
+        );
+      }
+      if (user.role != existing.role) {
+        throw StateError('Vous ne pouvez pas modifier votre rôle.');
+      }
+      if (user.active != existing.active) {
+        throw StateError('Vous ne pouvez pas modifier l’état de votre compte.');
+      }
+    }
     if (usernameTaken(user.username, exceptId: user.id)) {
       throw StateError('Ce nom d’utilisateur est déjà utilisé.');
     }
     var hash = user.passwordHash;
     if (newPassword != null && newPassword.trim().isNotEmpty) {
       if (newPassword.trim().length < 4) {
-        throw StateError('Le mot de passe doit contenir au moins 4 caractères.');
+        throw StateError(
+          'Le mot de passe doit contenir au moins 4 caractères.',
+        );
       }
       hash = hashPassword(newPassword);
       if (currentUser?.id == user.id && CloudSync.instance.isAuthenticated) {
@@ -516,6 +704,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void setUserActive(String id, bool active) {
+    _requireAdmin();
     final index = users.indexWhere((user) => user.id == id);
     if (index < 0) return;
     if (currentUser?.id == id && !active) {
@@ -535,19 +724,23 @@ class AppStore extends ChangeNotifier {
   }
 
   void deleteUser(String id) {
+    _requireAdmin();
     if (currentUser?.id == id) {
       throw StateError('Vous ne pouvez pas supprimer votre propre compte.');
     }
     if (users.length <= 1) {
       throw StateError('Au moins un compte est obligatoire.');
     }
-    final user = users.firstWhere((item) => item.id == id,
-        orElse: () => throw StateError('Utilisateur introuvable.'));
+    final user = users.firstWhere(
+      (item) => item.id == id,
+      orElse: () => throw StateError('Utilisateur introuvable.'),
+    );
     users.removeWhere((item) => item.id == id);
     _touch(module: 'Personnel', action: 'Suppression', details: user.name);
   }
 
   void updateSettings(AppSettings value) {
+    _requireAdmin();
     settings = value;
     _touch(
       module: 'Paramètres',
@@ -566,41 +759,62 @@ class AppStore extends ChangeNotifier {
   // Tri / lecture
   // -------------------------------------------------------------------------
 
-  List<Client> get sortedClients => [...clients]
-    ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  List<Client> get sortedClients =>
+      [...visibleClients]
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
-  List<ServiceItem> get sortedServices => [...services]
-    ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  List<ServiceItem> get sortedServices =>
+      [...visibleServices]
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
-  List<Product> get sortedProducts => [...products]
-    ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  List<Product> get sortedProducts =>
+      [...visibleProducts]
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
   List<Order> get sortedOrders =>
-      [...orders]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      [...visibleOrders]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   List<Sale> get sortedSales =>
-      [...sales]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      [...visibleSales]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   List<Payment> get sortedPayments =>
-      [...payments]..sort((a, b) => b.date.compareTo(a.date));
+      [...visiblePayments]..sort((a, b) => b.date.compareTo(a.date));
 
   List<Expense> get sortedExpenses =>
-      [...expenses]..sort((a, b) => b.date.compareTo(a.date));
+      [...visibleExpenses]..sort((a, b) => b.date.compareTo(a.date));
 
   List<Enrollment> get sortedEnrollments =>
-      [...enrollments]..sort((a, b) => b.enrolledAt.compareTo(a.enrolledAt));
+      [...visibleEnrollments]
+        ..sort((a, b) => b.enrolledAt.compareTo(a.enrolledAt));
 
   List<Project> get sortedProjects =>
-      [...projects]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      [...visibleProjects]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   List<Invoice> get sortedInvoices =>
-      [...invoices]..sort((a, b) => b.date.compareTo(a.date));
+      [...visibleInvoices]..sort((a, b) => b.date.compareTo(a.date));
 
-  List<AuditEntry> get sortedAudits =>
-      [...audits]..sort((a, b) => b.date.compareTo(a.date));
+  List<AuditEntry> get sortedAudits => sortedVisibleAudits;
 
-  List<Training> get sortedTrainings => [...trainings]
+  List<Training> get sortedTrainings => [...visibleTrainings]
     ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+
+  List<SocialAccount> get sortedSocialAccounts =>
+      [...visibleSocialAccounts]
+        ..sort((a, b) => a.platform.label.compareTo(b.platform.label));
+
+  List<SocialPost> get sortedSocialPosts =>
+      [...visibleSocialPosts]..sort((a, b) {
+        final left = a.scheduledAt ?? a.createdAt;
+        final right = b.scheduledAt ?? b.createdAt;
+        return left.compareTo(right);
+      });
+
+  List<MarketingCampaign> get sortedCampaigns =>
+      [...visibleCampaigns]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+  List<CommunicationChannel> get sortedCommunicationChannels =>
+      [...visibleCommunicationChannels]
+        ..sort((a, b) => a.type.label.compareTo(b.type.label));
 
   Client? clientById(String? id) {
     if (id == null) return null;
@@ -664,6 +878,7 @@ class AppStore extends ChangeNotifier {
     ClientType type = ClientType.particulier,
     String notes = '',
   }) {
+    _require(AppModule.clients);
     if (name.trim().isEmpty) throw StateError('Le nom du client est requis.');
     final client = Client(
       id: _id('client'),
@@ -681,6 +896,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void updateClient(Client client) {
+    _require(AppModule.clients);
     final index = clients.indexWhere((item) => item.id == client.id);
     if (index < 0) throw StateError('Client introuvable.');
     clients[index] = client;
@@ -695,6 +911,7 @@ class AppStore extends ChangeNotifier {
       payments.any((payment) => payment.clientId == id);
 
   bool deleteClient(String id) {
+    _require(AppModule.clients);
     if (clientHasActivity(id)) return false;
     final client = clientById(id);
     if (client == null) return false;
@@ -714,6 +931,7 @@ class AppStore extends ChangeNotifier {
     required double price,
     String description = '',
   }) {
+    _require(AppModule.catalog);
     if (name.trim().isEmpty) throw StateError('Le libellé est obligatoire.');
     final service = ServiceItem(
       id: _id('service'),
@@ -724,11 +942,16 @@ class AppStore extends ChangeNotifier {
       description: description.trim(),
     );
     services.insert(0, service);
-    _touch(module: 'Catalogue', action: 'Création prestation', details: service.name);
+    _touch(
+      module: 'Catalogue',
+      action: 'Création prestation',
+      details: service.name,
+    );
     return service;
   }
 
   void updateService(ServiceItem service) {
+    _require(AppModule.catalog);
     final index = services.indexWhere((item) => item.id == service.id);
     if (index < 0) throw StateError('Prestation introuvable.');
     services[index] = service;
@@ -740,6 +963,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void setServiceActive(String id, bool active) {
+    _require(AppModule.catalog);
     final index = services.indexWhere((item) => item.id == id);
     if (index < 0) return;
     services[index] = services[index].copyWith(active: active);
@@ -754,9 +978,12 @@ class AppStore extends ChangeNotifier {
       orders.any((order) => order.lines.any((line) => line.serviceId == id));
 
   bool deleteService(String id) {
+    _require(AppModule.catalog);
     if (serviceInUse(id)) return false;
-    final service =
-        services.where((item) => item.id == id).cast<ServiceItem?>().firstOrNull;
+    final service = services
+        .where((item) => item.id == id)
+        .cast<ServiceItem?>()
+        .firstOrNull;
     if (service == null) return false;
     services.removeWhere((item) => item.id == id);
     _touch(
@@ -780,8 +1007,11 @@ class AppStore extends ChangeNotifier {
     required int stock,
     int alertLevel = 2,
   }) {
+    _require(AppModule.catalog);
     if (name.trim().isEmpty) throw StateError('Le nom du produit est requis.');
-    if (stock < 0) throw StateError('Le stock initial ne peut pas être négatif.');
+    if (stock < 0) {
+      throw StateError('Le stock initial ne peut pas être négatif.');
+    }
     final product = Product(
       id: _id('product'),
       name: name.trim(),
@@ -802,6 +1032,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void updateProduct(Product product) {
+    _require(AppModule.catalog);
     final index = products.indexWhere((item) => item.id == product.id);
     if (index < 0) throw StateError('Produit introuvable.');
     final previous = products[index];
@@ -814,10 +1045,15 @@ class AppStore extends ChangeNotifier {
         'Modification de la fiche produit',
       );
     }
-    _touch(module: 'Stock', action: 'Modification produit', details: product.name);
+    _touch(
+      module: 'Stock',
+      action: 'Modification produit',
+      details: product.name,
+    );
   }
 
   void setProductActive(String id, bool active) {
+    _require(AppModule.catalog);
     final index = products.indexWhere((item) => item.id == id);
     if (index < 0) return;
     products[index] = products[index].copyWith(active: active);
@@ -832,13 +1068,20 @@ class AppStore extends ChangeNotifier {
       sales.any((sale) => sale.items.any((line) => line.productId == id));
 
   bool deleteProduct(String id) {
+    _require(AppModule.catalog);
     if (productInUse(id)) return false;
     if (stockMoves.any((move) => move.productId == id)) return false;
-    final product =
-        products.where((item) => item.id == id).cast<Product?>().firstOrNull;
+    final product = products
+        .where((item) => item.id == id)
+        .cast<Product?>()
+        .firstOrNull;
     if (product == null) return false;
     products.removeWhere((item) => item.id == id);
-    _touch(module: 'Stock', action: 'Suppression produit', details: product.name);
+    _touch(
+      module: 'Stock',
+      action: 'Suppression produit',
+      details: product.name,
+    );
     return true;
   }
 
@@ -871,6 +1114,7 @@ class AppStore extends ChangeNotifier {
     required String reason,
     String type = 'Ajustement',
   }) {
+    _require(AppModule.catalog);
     if (delta == 0) return false;
     final index = products.indexWhere((item) => item.id == productId);
     if (index < 0) return false;
@@ -901,7 +1145,10 @@ class AppStore extends ChangeNotifier {
     double discount = 0,
     String note = '',
   }) {
-    final entries = quantities.entries.where((entry) => entry.value > 0).toList();
+    _require(AppModule.pos);
+    final entries = quantities.entries
+        .where((entry) => entry.value > 0)
+        .toList();
     if (entries.isEmpty) throw StateError('Le panier est vide.');
 
     final lines = <SaleLine>[];
@@ -974,14 +1221,16 @@ class AppStore extends ChangeNotifier {
   }
 
   void cancelSale(String id, {String reason = ''}) {
+    _require(AppModule.pos);
     final index = sales.indexWhere((sale) => sale.id == id);
     if (index < 0) throw StateError('Vente introuvable.');
     final sale = sales[index];
     if (sale.cancelled) return;
 
     for (final line in sale.items) {
-      final productIndex =
-          products.indexWhere((item) => item.id == line.productId);
+      final productIndex = products.indexWhere(
+        (item) => item.id == line.productId,
+      );
       if (productIndex < 0) continue;
       final updated = products[productIndex].copyWith(
         stock: products[productIndex].stock + line.quantity,
@@ -1000,15 +1249,13 @@ class AppStore extends ChangeNotifier {
           payment.sourceType == PaymentSource.vente &&
           payment.sourceId == sale.id,
     );
-    sales[index] = sale.copyWith(
-      cancelled: true,
-      cancelReason: reason.trim(),
-    );
+    sales[index] = sale.copyWith(cancelled: true, cancelReason: reason.trim());
     cancelInvoiceFor(PaymentSource.vente, sale.id);
     _touch(
       module: 'Ventes',
       action: 'Annulation',
-      details: '${sale.number} • ${sale.clientName}${reason.isEmpty ? '' : ' • $reason'}',
+      details:
+          '${sale.number} • ${sale.clientName}${reason.isEmpty ? '' : ' • $reason'}',
     );
   }
 
@@ -1028,6 +1275,7 @@ class AppStore extends ChangeNotifier {
     String notes = '',
     double discount = 0,
   }) {
+    _require(AppModule.orders);
     if (lines.isEmpty) throw StateError('Ajoutez au moins une ligne.');
     final now = DateTime.now();
     final order = Order(
@@ -1057,6 +1305,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void updateOrder(Order order) {
+    _require(AppModule.orders);
     final index = orders.indexWhere((item) => item.id == order.id);
     if (index < 0) throw StateError('Commande introuvable.');
     final updated = order.copyWith(updatedAt: DateTime.now());
@@ -1075,6 +1324,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void setOrderStatus(String id, OrderStatus status) {
+    _require(AppModule.orders);
     final index = orders.indexWhere((item) => item.id == id);
     if (index < 0) return;
     final order = orders[index];
@@ -1092,6 +1342,7 @@ class AppStore extends ChangeNotifier {
   }
 
   bool deleteOrder(String id) {
+    _require(AppModule.orders);
     if (paidFor(PaymentSource.commande, id) > 0) return false;
     if (invoiceFor(PaymentSource.commande, id) != null) return false;
     final order = orderById(id);
@@ -1107,8 +1358,7 @@ class AppStore extends ChangeNotifier {
 
   double paidFor(PaymentSource type, String sourceId) => payments
       .where(
-        (payment) =>
-            payment.sourceType == type && payment.sourceId == sourceId,
+        (payment) => payment.sourceType == type && payment.sourceId == sourceId,
       )
       .fold<double>(0, (sum, payment) => sum + payment.amount);
 
@@ -1125,9 +1375,7 @@ class AppStore extends ChangeNotifier {
       case PaymentSource.formation:
         final enrollment = enrollmentById(sourceId);
         if (enrollment == null) return 0;
-        return math
-            .max(0, enrollment.fee - paidFor(type, sourceId))
-            .toDouble();
+        return math.max(0, enrollment.fee - paidFor(type, sourceId)).toDouble();
       case PaymentSource.projet:
         final project = projectById(sourceId);
         if (project == null || project.status == ProjectStatus.annule) return 0;
@@ -1147,6 +1395,7 @@ class AppStore extends ChangeNotifier {
     required PaymentMethod method,
     String note = '',
   }) {
+    _requirePayment(sourceType);
     if (amount <= 0) {
       throw StateError('Le montant doit être supérieur à zéro.');
     }
@@ -1204,6 +1453,11 @@ class AppStore extends ChangeNotifier {
   }
 
   void deletePayment(String id, {String reason = ''}) {
+    if (!isAdmin && !can(AppModule.cash) && !can(AppModule.invoices)) {
+      throw StateError(
+        'Accès refusé : annulation d’encaissement non autorisée.',
+      );
+    }
     final index = payments.indexWhere((payment) => payment.id == id);
     if (index < 0) return;
     final payment = payments[index];
@@ -1223,6 +1477,7 @@ class AppStore extends ChangeNotifier {
     DateTime? date,
     String note = '',
   }) {
+    _require(AppModule.cash);
     if (label.trim().isEmpty) throw StateError('Le libellé est obligatoire.');
     if (amount <= 0) throw StateError('Le montant doit être supérieur à zéro.');
     final expense = Expense(
@@ -1245,13 +1500,19 @@ class AppStore extends ChangeNotifier {
   }
 
   void updateExpense(Expense expense) {
+    _require(AppModule.cash);
     final index = expenses.indexWhere((item) => item.id == expense.id);
     if (index < 0) throw StateError('Dépense introuvable.');
     expenses[index] = expense;
-    _touch(module: 'Caisse', action: 'Modification dépense', details: expense.label);
+    _touch(
+      module: 'Caisse',
+      action: 'Modification dépense',
+      details: expense.label,
+    );
   }
 
   void deleteExpense(String id) {
+    _require(AppModule.cash);
     final index = expenses.indexWhere((item) => item.id == id);
     if (index < 0) return;
     final expense = expenses[index];
@@ -1271,10 +1532,9 @@ class AppStore extends ChangeNotifier {
   List<Enrollment> enrollmentsFor(String trainingId) =>
       enrollments.where((item) => item.trainingId == trainingId).toList();
 
-  int seatsLeft(Training training) => math.max(
-        0,
-        training.capacity - enrollmentsFor(training.id).length,
-      ).toInt();
+  int seatsLeft(Training training) => math
+      .max(0, training.capacity - enrollmentsFor(training.id).length)
+      .toInt();
 
   Training addTraining({
     required String title,
@@ -1288,6 +1548,7 @@ class AppStore extends ChangeNotifier {
     int capacity = 20,
     String description = '',
   }) {
+    _require(AppModule.trainings);
     if (title.trim().isEmpty) throw StateError('Le titre est obligatoire.');
     final training = Training(
       id: _id('training'),
@@ -1312,6 +1573,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void updateTraining(Training training) {
+    _require(AppModule.trainings);
     final index = trainings.indexWhere((item) => item.id == training.id);
     if (index < 0) throw StateError('Formation introuvable.');
     trainings[index] = training;
@@ -1326,6 +1588,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void setTrainingActive(String id, bool active) {
+    _require(AppModule.trainings);
     final index = trainings.indexWhere((item) => item.id == id);
     if (index < 0) return;
     trainings[index] = trainings[index].copyWith(active: active);
@@ -1337,6 +1600,7 @@ class AppStore extends ChangeNotifier {
   }
 
   bool deleteTraining(String id) {
+    _require(AppModule.trainings);
     if (enrollments.any((item) => item.trainingId == id)) return false;
     final training = trainingById(id);
     if (training == null) return false;
@@ -1357,6 +1621,7 @@ class AppStore extends ChangeNotifier {
     double? fee,
     String note = '',
   }) {
+    _require(AppModule.trainings);
     final training = trainingById(trainingId);
     if (training == null) throw StateError('Formation introuvable.');
     if (studentName.trim().isEmpty) {
@@ -1386,8 +1651,8 @@ class AppStore extends ChangeNotifier {
   }
 
   void updateEnrollment(Enrollment enrollment) {
-    final index =
-        enrollments.indexWhere((item) => item.id == enrollment.id);
+    _require(AppModule.trainings);
+    final index = enrollments.indexWhere((item) => item.id == enrollment.id);
     if (index < 0) throw StateError('Inscription introuvable.');
     enrollments[index] = enrollment;
     _syncEnrollmentInvoice(enrollment);
@@ -1399,6 +1664,7 @@ class AppStore extends ChangeNotifier {
   }
 
   bool deleteEnrollment(String id) {
+    _require(AppModule.trainings);
     if (paidFor(PaymentSource.formation, id) > 0) return false;
     if (invoiceFor(PaymentSource.formation, id) != null) return false;
     final enrollment = enrollmentById(id);
@@ -1430,6 +1696,7 @@ class AppStore extends ChangeNotifier {
     List<ProjectTask> tasks = const [],
     String notes = '',
   }) {
+    _require(AppModule.projects);
     if (name.trim().isEmpty) throw StateError('Le nom du projet est requis.');
     final project = Project(
       id: _id('project'),
@@ -1458,6 +1725,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void updateProject(Project project) {
+    _require(AppModule.projects);
     final index = projects.indexWhere((item) => item.id == project.id);
     if (index < 0) throw StateError('Projet introuvable.');
     projects[index] = project;
@@ -1475,6 +1743,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void setProjectStatus(String id, ProjectStatus status) {
+    _require(AppModule.projects);
     final index = projects.indexWhere((item) => item.id == id);
     if (index < 0) return;
     final project = projects[index];
@@ -1492,6 +1761,7 @@ class AppStore extends ChangeNotifier {
   }
 
   bool deleteProject(String id) {
+    _require(AppModule.projects);
     if (paidFor(PaymentSource.projet, id) > 0) return false;
     if (invoiceFor(PaymentSource.projet, id) != null) return false;
     final project = projectById(id);
@@ -1502,17 +1772,14 @@ class AppStore extends ChangeNotifier {
   }
 
   void addProjectTask(String projectId, String title, DateTime? dueDate) {
+    _require(AppModule.projects);
     if (title.trim().isEmpty) return;
     final index = projects.indexWhere((item) => item.id == projectId);
     if (index < 0) return;
     final project = projects[index];
     final tasks = [
       ...project.tasks,
-      ProjectTask(
-        id: _id('task'),
-        title: title.trim(),
-        dueDate: dueDate,
-      ),
+      ProjectTask(id: _id('task'), title: title.trim(), dueDate: dueDate),
     ];
     projects[index] = project.copyWith(tasks: tasks);
     _touch(
@@ -1523,6 +1790,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void toggleProjectTask(String projectId, String taskId) {
+    _require(AppModule.projects);
     final index = projects.indexWhere((item) => item.id == projectId);
     if (index < 0) return;
     final project = projects[index];
@@ -1540,17 +1808,14 @@ class AppStore extends ChangeNotifier {
   }
 
   void deleteProjectTask(String projectId, String taskId) {
+    _require(AppModule.projects);
     final index = projects.indexWhere((item) => item.id == projectId);
     if (index < 0) return;
     final project = projects[index];
     projects[index] = project.copyWith(
       tasks: project.tasks.where((task) => task.id != taskId).toList(),
     );
-    _touch(
-      module: 'Projets',
-      action: 'Tâche supprimée',
-      details: project.name,
-    );
+    _touch(module: 'Projets', action: 'Tâche supprimée', details: project.name);
   }
 
   // -------------------------------------------------------------------------
@@ -1567,6 +1832,9 @@ class AppStore extends ChangeNotifier {
   }
 
   Invoice ensureOrderInvoice(String orderId) {
+    if (!can(AppModule.invoices) && !can(AppModule.orders)) {
+      throw StateError('Accès refusé : création de facture non autorisée.');
+    }
     final existing = invoiceFor(PaymentSource.commande, orderId);
     if (existing != null) return existing;
     final order = orderById(orderId);
@@ -1602,6 +1870,9 @@ class AppStore extends ChangeNotifier {
   }
 
   Invoice ensureSaleInvoice(String saleId) {
+    if (!can(AppModule.invoices) && !can(AppModule.pos)) {
+      throw StateError('Accès refusé : création de facture non autorisée.');
+    }
     final existing = invoiceFor(PaymentSource.vente, saleId);
     if (existing != null) return existing;
     final sale = saleById(saleId);
@@ -1637,6 +1908,9 @@ class AppStore extends ChangeNotifier {
   }
 
   Invoice ensureEnrollmentInvoice(String enrollmentId) {
+    if (!can(AppModule.invoices) && !can(AppModule.trainings)) {
+      throw StateError('Accès refusé : création de facture non autorisée.');
+    }
     final existing = invoiceFor(PaymentSource.formation, enrollmentId);
     if (existing != null) return existing;
     final enrollment = enrollmentById(enrollmentId);
@@ -1670,6 +1944,9 @@ class AppStore extends ChangeNotifier {
   }
 
   Invoice ensureProjectInvoice(String projectId) {
+    if (!can(AppModule.invoices) && !can(AppModule.projects)) {
+      throw StateError('Accès refusé : création de facture non autorisée.');
+    }
     final existing = invoiceFor(PaymentSource.projet, projectId);
     if (existing != null) return existing;
     final project = projectById(projectId);
@@ -1681,8 +1958,7 @@ class AppStore extends ChangeNotifier {
       clientName: project.clientName,
       lines: [
         InvoiceLine(
-          description:
-              '${project.type.label} — ${project.name}',
+          description: '${project.type.label} — ${project.name}',
           quantity: 1,
           unitPrice: project.budget,
         ),
@@ -1778,8 +2054,7 @@ class AppStore extends ChangeNotifier {
 
   void cancelInvoiceFor(PaymentSource type, String sourceId) {
     final index = invoices.indexWhere(
-      (invoice) =>
-          invoice.sourceType == type && invoice.sourceId == sourceId,
+      (invoice) => invoice.sourceType == type && invoice.sourceId == sourceId,
     );
     if (index < 0) return;
     invoices[index] = invoices[index].copyWith(cancelled: true);
@@ -1787,8 +2062,7 @@ class AppStore extends ChangeNotifier {
 
   void reactivateInvoiceFor(PaymentSource type, String sourceId) {
     final index = invoices.indexWhere(
-      (invoice) =>
-          invoice.sourceType == type && invoice.sourceId == sourceId,
+      (invoice) => invoice.sourceType == type && invoice.sourceId == sourceId,
     );
     if (index < 0) return;
     invoices[index] = invoices[index].copyWith(cancelled: false);
@@ -1801,37 +2075,44 @@ class AppStore extends ChangeNotifier {
   List<Payment> paymentsBetween(DateTime start, DateTime end) {
     final from = startOfDay(start);
     final to = endOfDay(end);
-    return payments
-        .where((payment) =>
-            !payment.date.isBefore(from) && !payment.date.isAfter(to))
+    return visiblePayments
+        .where(
+          (payment) =>
+              !payment.date.isBefore(from) && !payment.date.isAfter(to),
+        )
         .toList();
   }
 
   List<Expense> expensesBetween(DateTime start, DateTime end) {
     final from = startOfDay(start);
     final to = endOfDay(end);
-    return expenses
-        .where((expense) =>
-            !expense.date.isBefore(from) && !expense.date.isAfter(to))
+    return visibleExpenses
+        .where(
+          (expense) =>
+              !expense.date.isBefore(from) && !expense.date.isAfter(to),
+        )
         .toList();
   }
 
   double revenueBetween(DateTime start, DateTime end) => paymentsBetween(
-        start,
-        end,
-      ).fold<double>(0, (sum, payment) => sum + payment.amount);
+    start,
+    end,
+  ).fold<double>(0, (sum, payment) => sum + payment.amount);
 
-  double expensesBetweenTotal(DateTime start, DateTime end) =>
-      expensesBetween(start, end)
-          .fold<double>(0, (sum, expense) => sum + expense.amount);
+  double expensesBetweenTotal(DateTime start, DateTime end) => expensesBetween(
+    start,
+    end,
+  ).fold<double>(0, (sum, expense) => sum + expense.amount);
 
-  double cashInOn(DateTime date) => payments
-      .where((payment) =>
-          payment.method == PaymentMethod.especes &&
-          isSameDay(payment.date, date))
+  double cashInOn(DateTime date) => visiblePayments
+      .where(
+        (payment) =>
+            payment.method == PaymentMethod.especes &&
+            isSameDay(payment.date, date),
+      )
       .fold<double>(0, (sum, payment) => sum + payment.amount);
 
-  double expensesOn(DateTime date) => expenses
+  double expensesOn(DateTime date) => visibleExpenses
       .where((expense) => isSameDay(expense.date, date))
       .fold<double>(0, (sum, expense) => sum + expense.amount);
 
@@ -1839,7 +2120,7 @@ class AppStore extends ChangeNotifier {
     final result = <PaymentMethod, double>{
       for (final method in PaymentMethod.values) method: 0,
     };
-    for (final payment in payments.where(
+    for (final payment in visiblePayments.where(
       (payment) => isSameDay(payment.date, date),
     )) {
       result[payment.method] = (result[payment.method] ?? 0) + payment.amount;
@@ -1848,16 +2129,19 @@ class AppStore extends ChangeNotifier {
   }
 
   double get suggestedOpeningFloat =>
-      closures.isEmpty ? 0 : closures.first.counted;
+      visibleClosures.isEmpty ? 0 : visibleClosures.first.counted;
 
   double get todayTheoreticalCash =>
-      suggestedOpeningFloat + cashInOn(DateTime.now()) - expensesOn(DateTime.now());
+      suggestedOpeningFloat +
+      cashInOn(DateTime.now()) -
+      expensesOn(DateTime.now());
 
   CashClosure createCashClosure({
     double? openingFloat,
     required double counted,
     String note = '',
   }) {
+    _require(AppModule.cash);
     final day = startOfDay(DateTime.now());
     final opening = openingFloat ?? suggestedOpeningFloat;
     final cashIn = cashInOn(day);
@@ -1885,35 +2169,39 @@ class AppStore extends ChangeNotifier {
     return closure;
   }
 
-  double get stockValue => products.fold<double>(
-        0,
-        (sum, product) => sum + product.purchasePrice * product.stock,
-      );
+  double get stockValue => visibleProducts.fold<double>(
+    0,
+    (sum, product) => sum + product.purchasePrice * product.stock,
+  );
 
   double get totalReceivables {
+    final financeAll = isAdmin || can(AppModule.cash);
     var total = 0.0;
-    for (final order in orders) {
-      if (order.status == OrderStatus.annule) continue;
-      total += math
-          .max(0, order.total - paidFor(PaymentSource.commande, order.id))
-          .toDouble();
+    if (financeAll || can(AppModule.orders)) {
+      for (final order in orders) {
+        if (order.status == OrderStatus.annule) continue;
+        total += math
+            .max(0, order.total - paidFor(PaymentSource.commande, order.id))
+            .toDouble();
+      }
     }
-    for (final enrollment in enrollments) {
-      total += math
-          .max(
-            0,
-            enrollment.fee - paidFor(PaymentSource.formation, enrollment.id),
-          )
-          .toDouble();
+    if (financeAll || can(AppModule.trainings)) {
+      for (final enrollment in enrollments) {
+        total += math
+            .max(
+              0,
+              enrollment.fee - paidFor(PaymentSource.formation, enrollment.id),
+            )
+            .toDouble();
+      }
     }
-    for (final project in projects) {
-      if (project.status == ProjectStatus.annule) continue;
-      total += math
-          .max(
-            0,
-            project.budget - paidFor(PaymentSource.projet, project.id),
-          )
-          .toDouble();
+    if (financeAll || can(AppModule.projects)) {
+      for (final project in projects) {
+        if (project.status == ProjectStatus.annule) continue;
+        total += math
+            .max(0, project.budget - paidFor(PaymentSource.projet, project.id))
+            .toDouble();
+      }
     }
     return total;
   }
@@ -1955,15 +2243,17 @@ class AppStore extends ChangeNotifier {
       .toList();
 
   List<Project> get activeProjects => sortedProjects
-      .where((project) =>
-          project.status == ProjectStatus.enCours ||
-          project.status == ProjectStatus.attenteClient)
+      .where(
+        (project) =>
+            project.status == ProjectStatus.enCours ||
+            project.status == ProjectStatus.attenteClient,
+      )
       .toList();
 
   int get activeTrainingsCount =>
-      trainings.where((training) => training.active).length;
+      visibleTrainings.where((training) => training.active).length;
 
-  double get collectedTrainingFees => payments
+  double get collectedTrainingFees => visiblePayments
       .where((payment) => payment.sourceType == PaymentSource.formation)
       .fold<double>(0, (sum, payment) => sum + payment.amount);
 
@@ -2010,7 +2300,7 @@ class AppStore extends ChangeNotifier {
     if (days <= 31) {
       return List.generate(days, (index) {
         final day = from.add(Duration(days: index));
-        final value = payments
+        final value = visiblePayments
             .where((payment) => isSameDay(payment.date, day))
             .fold<double>(0, (sum, payment) => sum + payment.amount);
         return ChartPoint(formatDayShort(day), value);
@@ -2021,10 +2311,12 @@ class AppStore extends ChangeNotifier {
     var cursor = DateTime(from.year, from.month);
     final limit = DateTime(to.year, to.month);
     while (!cursor.isAfter(limit)) {
-      final value = payments
-          .where((payment) =>
-              payment.date.year == cursor.year &&
-              payment.date.month == cursor.month)
+      final value = visiblePayments
+          .where(
+            (payment) =>
+                payment.date.year == cursor.year &&
+                payment.date.month == cursor.month,
+          )
           .fold<double>(0, (sum, payment) => sum + payment.amount);
       points.add(ChartPoint(formatMonthShort(cursor), value));
       cursor = DateTime(cursor.year, cursor.month + 1);
@@ -2034,7 +2326,7 @@ class AppStore extends ChangeNotifier {
 
   List<ServiceStat> topServices(DateTime start, DateTime end) {
     final data = <String, ServiceStat>{};
-    for (final order in orders) {
+    for (final order in visibleOrders) {
       if (order.status == OrderStatus.annule) continue;
       if (order.createdAt.isBefore(startOfDay(start)) ||
           order.createdAt.isAfter(endOfDay(end))) {
@@ -2057,7 +2349,7 @@ class AppStore extends ChangeNotifier {
 
   List<ProductStat> topProducts(DateTime start, DateTime end) {
     final data = <String, ProductStat>{};
-    for (final sale in sales) {
+    for (final sale in visibleSales) {
       if (sale.cancelled) continue;
       if (sale.createdAt.isBefore(startOfDay(start)) ||
           sale.createdAt.isAfter(endOfDay(end))) {
@@ -2079,17 +2371,275 @@ class AppStore extends ChangeNotifier {
   }
 
   // -------------------------------------------------------------------------
+  // Marketing, réseaux sociaux & communication
+  // -------------------------------------------------------------------------
+
+  SocialAccount addSocialAccount({
+    required SocialPlatform platform,
+    required String accountName,
+    String pageName = '',
+    String url = '',
+    String manager = '',
+    SocialAccountStatus status = SocialAccountStatus.aConnecter,
+    int followers = 0,
+    double engagementRate = 0,
+    String notes = '',
+  }) {
+    _require(AppModule.marketing);
+    if (accountName.trim().isEmpty) {
+      throw StateError('Le nom du compte ou de la page est obligatoire.');
+    }
+    final now = DateTime.now();
+    final account = SocialAccount(
+      id: _id('social'),
+      platform: platform,
+      accountName: accountName.trim(),
+      pageName: pageName.trim(),
+      url: url.trim(),
+      manager: manager.trim(),
+      status: status,
+      followers: followers < 0 ? 0 : followers,
+      engagementRate: engagementRate < 0 ? 0 : engagementRate,
+      notes: notes.trim(),
+      createdAt: now,
+      updatedAt: now,
+    );
+    socialAccounts.insert(0, account);
+    _touch(
+      module: 'Marketing',
+      action: 'Ajout compte social',
+      details: '${platform.label} • ${account.accountName}',
+    );
+    return account;
+  }
+
+  void updateSocialAccount(SocialAccount account) {
+    _require(AppModule.marketing);
+    final index = socialAccounts.indexWhere((item) => item.id == account.id);
+    if (index < 0) throw StateError('Compte social introuvable.');
+    socialAccounts[index] = account.copyWith(updatedAt: DateTime.now());
+    _touch(
+      module: 'Marketing',
+      action: 'Modification compte social',
+      details: '${account.platform.label} • ${account.accountName}',
+    );
+  }
+
+  void deleteSocialAccount(String id) {
+    _require(AppModule.marketing);
+    final account = socialAccounts.where((item) => item.id == id).firstOrNull;
+    if (account == null) return;
+    socialAccounts.removeWhere((item) => item.id == id);
+    _touch(
+      module: 'Marketing',
+      action: 'Suppression compte social',
+      details: '${account.platform.label} • ${account.accountName}',
+    );
+  }
+
+  SocialPost addSocialPost({
+    required String title,
+    String content = '',
+    required SocialPlatform platform,
+    DateTime? scheduledAt,
+    SocialPostStatus status = SocialPostStatus.idee,
+    String assignedTo = '',
+    String link = '',
+  }) {
+    _require(AppModule.marketing);
+    if (title.trim().isEmpty) {
+      throw StateError('Le titre de la publication est obligatoire.');
+    }
+    final now = DateTime.now();
+    final post = SocialPost(
+      id: _id('post'),
+      title: title.trim(),
+      content: content.trim(),
+      platform: platform,
+      scheduledAt: scheduledAt,
+      status: status,
+      assignedTo: assignedTo.trim(),
+      link: link.trim(),
+      createdAt: now,
+      updatedAt: now,
+    );
+    socialPosts.insert(0, post);
+    _touch(
+      module: 'Marketing',
+      action: 'Création publication',
+      details: '${platform.label} • ${post.title}',
+    );
+    return post;
+  }
+
+  void updateSocialPost(SocialPost post) {
+    _require(AppModule.marketing);
+    final index = socialPosts.indexWhere((item) => item.id == post.id);
+    if (index < 0) throw StateError('Publication introuvable.');
+    socialPosts[index] = post.copyWith(updatedAt: DateTime.now());
+    _touch(
+      module: 'Marketing',
+      action: 'Modification publication',
+      details: '${post.platform.label} • ${post.title}',
+    );
+  }
+
+  void deleteSocialPost(String id) {
+    _require(AppModule.marketing);
+    final post = socialPosts.where((item) => item.id == id).firstOrNull;
+    if (post == null) return;
+    socialPosts.removeWhere((item) => item.id == id);
+    _touch(
+      module: 'Marketing',
+      action: 'Suppression publication',
+      details: '${post.platform.label} • ${post.title}',
+    );
+  }
+
+  MarketingCampaign addCampaign({
+    required String name,
+    String objective = '',
+    required double budget,
+    DateTime? startDate,
+    DateTime? endDate,
+    CampaignStatus status = CampaignStatus.planifiee,
+    List<String> channels = const [],
+    String results = '',
+    String notes = '',
+  }) {
+    _require(AppModule.marketing);
+    if (name.trim().isEmpty) {
+      throw StateError('Le nom de la campagne est obligatoire.');
+    }
+    final now = DateTime.now();
+    final campaign = MarketingCampaign(
+      id: _id('campaign'),
+      name: name.trim(),
+      objective: objective.trim(),
+      budget: budget < 0 ? 0 : budget,
+      startDate: startDate,
+      endDate: endDate,
+      status: status,
+      channels: channels
+          .map((item) => item.trim())
+          .where((item) => item.isNotEmpty)
+          .toList(),
+      results: results.trim(),
+      notes: notes.trim(),
+      createdAt: now,
+      updatedAt: now,
+    );
+    campaigns.insert(0, campaign);
+    _touch(
+      module: 'Marketing',
+      action: 'Création campagne',
+      details:
+          '${campaign.name} • ${formatMoney(campaign.budget, symbol: settings.currencySymbol)}',
+    );
+    return campaign;
+  }
+
+  void updateCampaign(MarketingCampaign campaign) {
+    _require(AppModule.marketing);
+    final index = campaigns.indexWhere((item) => item.id == campaign.id);
+    if (index < 0) throw StateError('Campagne introuvable.');
+    campaigns[index] = campaign.copyWith(updatedAt: DateTime.now());
+    _touch(
+      module: 'Marketing',
+      action: 'Modification campagne',
+      details: campaign.name,
+    );
+  }
+
+  void deleteCampaign(String id) {
+    _require(AppModule.marketing);
+    final campaign = campaigns.where((item) => item.id == id).firstOrNull;
+    if (campaign == null) return;
+    campaigns.removeWhere((item) => item.id == id);
+    _touch(
+      module: 'Marketing',
+      action: 'Suppression campagne',
+      details: campaign.name,
+    );
+  }
+
+  CommunicationChannel addCommunicationChannel({
+    required String name,
+    required CommunicationChannelType type,
+    String value = '',
+    String responsible = '',
+    bool active = true,
+    String notes = '',
+  }) {
+    _require(AppModule.marketing);
+    if (name.trim().isEmpty) {
+      throw StateError('Le nom du moyen de communication est obligatoire.');
+    }
+    final now = DateTime.now();
+    final channel = CommunicationChannel(
+      id: _id('channel'),
+      name: name.trim(),
+      type: type,
+      value: value.trim(),
+      responsible: responsible.trim(),
+      active: active,
+      notes: notes.trim(),
+      createdAt: now,
+      updatedAt: now,
+    );
+    communicationChannels.insert(0, channel);
+    _touch(
+      module: 'Marketing',
+      action: 'Ajout moyen de communication',
+      details: '${type.label} • ${channel.name}',
+    );
+    return channel;
+  }
+
+  void updateCommunicationChannel(CommunicationChannel channel) {
+    _require(AppModule.marketing);
+    final index = communicationChannels.indexWhere(
+      (item) => item.id == channel.id,
+    );
+    if (index < 0) throw StateError('Moyen de communication introuvable.');
+    communicationChannels[index] = channel.copyWith(updatedAt: DateTime.now());
+    _touch(
+      module: 'Marketing',
+      action: 'Modification moyen de communication',
+      details: '${channel.type.label} • ${channel.name}',
+    );
+  }
+
+  void deleteCommunicationChannel(String id) {
+    _require(AppModule.marketing);
+    final channel = communicationChannels
+        .where((item) => item.id == id)
+        .firstOrNull;
+    if (channel == null) return;
+    communicationChannels.removeWhere((item) => item.id == id);
+    _touch(
+      module: 'Marketing',
+      action: 'Suppression moyen de communication',
+      details: '${channel.type.label} • ${channel.name}',
+    );
+  }
+
+  // -------------------------------------------------------------------------
   // Démonstration, sauvegarde & réinitialisation
   // -------------------------------------------------------------------------
 
-  String exportBackup() => const JsonEncoder.withIndent('  ').convert({
-        'app': 'VisionX',
-        'version': 1,
-        'exportedAt': DateTime.now().toIso8601String(),
-        'data': _dataMap(),
-      });
+  String exportBackup() {
+    _requireAdmin();
+    return const JsonEncoder.withIndent('  ').convert({
+      'app': 'VisionX',
+      'version': 1,
+      'exportedAt': DateTime.now().toIso8601String(),
+      'data': _dataMap(),
+    });
+  }
 
   Future<void> importBackup(String raw) async {
+    _requireAdmin();
     dynamic decoded;
     try {
       decoded = jsonDecode(raw);
@@ -2116,6 +2666,7 @@ class AppStore extends ChangeNotifier {
   }
 
   bool loadDemoData() {
+    _requireAdmin();
     if (settings.demoLoaded) return false;
     final now = DateTime.now();
     final today = startOfDay(now);
@@ -2197,7 +2748,11 @@ class AppStore extends ChangeNotifier {
       clientName: c1.name,
       phone: c1.phone,
       lines: const [
-        OrderLine(description: 'Flyers A5 couleur (200 ex.)', quantity: 200, unitPrice: 300),
+        OrderLine(
+          description: 'Flyers A5 couleur (200 ex.)',
+          quantity: 200,
+          unitPrice: 300,
+        ),
       ],
       status: OrderStatus.livre,
       assignedTo: 'Chef des travaux',
@@ -2209,7 +2764,11 @@ class AppStore extends ChangeNotifier {
       clientName: c2.name,
       phone: c2.phone,
       lines: const [
-        OrderLine(description: 'Photocopies noir & blanc A4', quantity: 500, unitPrice: 100),
+        OrderLine(
+          description: 'Photocopies noir & blanc A4',
+          quantity: 500,
+          unitPrice: 100,
+        ),
       ],
       status: OrderStatus.pret,
       priority: OrderPriority.haute,
@@ -2222,7 +2781,11 @@ class AppStore extends ChangeNotifier {
       clientName: c4.name,
       phone: c4.phone,
       lines: const [
-        OrderLine(description: 'Saisie rapport (40 pages)', quantity: 40, unitPrice: 500),
+        OrderLine(
+          description: 'Saisie rapport (40 pages)',
+          quantity: 40,
+          unitPrice: 500,
+        ),
         OrderLine(description: 'Reliure', quantity: 2, unitPrice: 2000),
       ],
       status: OrderStatus.enCours,
@@ -2235,7 +2798,11 @@ class AppStore extends ChangeNotifier {
       clientName: c3.name,
       phone: c3.phone,
       lines: const [
-        OrderLine(description: 'Reliure de documents', quantity: 5, unitPrice: 2000),
+        OrderLine(
+          description: 'Reliure de documents',
+          quantity: 5,
+          unitPrice: 2000,
+        ),
       ],
       status: OrderStatus.livre,
       createdAt: day(1),
@@ -2243,7 +2810,11 @@ class AppStore extends ChangeNotifier {
     order(
       clientName: 'Client de passage',
       lines: const [
-        OrderLine(description: 'Impression couleur A4', quantity: 100, unitPrice: 500),
+        OrderLine(
+          description: 'Impression couleur A4',
+          quantity: 100,
+          unitPrice: 500,
+        ),
       ],
       status: OrderStatus.enAttente,
       priority: OrderPriority.urgente,
@@ -2312,7 +2883,9 @@ class AppStore extends ChangeNotifier {
     );
 
     // Vente d'un ordinateur avec sortie de stock.
-    final hpIndex = products.indexWhere((product) => product.name.contains('HP'));
+    final hpIndex = products.indexWhere(
+      (product) => product.name.contains('HP'),
+    );
     if (hpIndex >= 0 && products[hpIndex].stock > 0) {
       final product = products[hpIndex];
       final sale = Sale(
@@ -2336,13 +2909,7 @@ class AppStore extends ChangeNotifier {
       sales.insert(0, sale);
       final updated = product.copyWith(stock: product.stock - 1);
       products[hpIndex] = updated;
-      _stockMove(
-        updated,
-        -1,
-        'Vente',
-        'Vente ${sale.number}',
-        date: day(6),
-      );
+      _stockMove(updated, -1, 'Vente', 'Vente ${sale.number}', date: day(6));
       addDemoPayment(
         clientName: sale.clientName,
         amount: sale.total,
@@ -2561,6 +3128,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void resetOperations() {
+    _requireAdmin();
     clients.clear();
     orders.clear();
     sales.clear();
@@ -2572,11 +3140,16 @@ class AppStore extends ChangeNotifier {
     closures.clear();
     stockMoves.clear();
     audits.clear();
+    socialAccounts.clear();
+    socialPosts.clear();
+    campaigns.clear();
+    communicationChannels.clear();
     settings = settings.copyWith(demoLoaded: false);
     _touch(audit: false);
   }
 
   Future<void> factoryReset() async {
+    _requireAdmin();
     _apply(buildSeedData());
     _updatedAt = DateTime.now();
     notifyListeners();

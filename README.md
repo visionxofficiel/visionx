@@ -9,7 +9,8 @@ Site web officiel VisionX et application de gestion multiservices (Flutter).
 ## Contenu du dépôt
 
 - **Site web** : `index.html`, `style.css`, `script.js`, `assets/` — publié à la racine de GitHub Pages.
-- **Application de gestion** : `app/` — logiciel Flutter (impression, commandes, caisse, factures, formations, projets, stock, audit). Voir [`app/README.md`](app/README.md).
+- **Application de gestion** : `app/` — logiciel Flutter (impression, commandes, caisse, factures, formations, projets, stock, marketing, audit). Voir [`app/README.md`](app/README.md).
+- **Identité visuelle** : `app/assets/visionx-logo.png`, `visionx-mark.png` et `visionx-wordmark.png` — logo officiel et déclinaisons utilisées par l’interface et les icônes.
 - **Base de données** : `supabase/setup.sql` — script d’initialisation de la base Supabase (tables, RLS, comptes cloud).
 
 ## GitHub Pages

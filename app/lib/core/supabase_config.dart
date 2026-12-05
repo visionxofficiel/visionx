@@ -24,10 +24,10 @@ class SupabaseConfig {
   /// Les comptes Supabase Auth utilisent un email dérivé de l'identifiant local.
   /// Exemple : `dg` -> `dg@visionx.app`.
   static String emailFor(String username) {
-    final cleaned = username
-        .trim()
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9._-]'), '');
+    final cleaned = username.trim().toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9._-]'),
+      '',
+    );
     return '${cleaned.isEmpty ? 'utilisateur' : cleaned}@visionx.app';
   }
 

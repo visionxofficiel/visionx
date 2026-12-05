@@ -41,11 +41,7 @@ void showPaymentRecorded(BuildContext context, Payment payment) {
   final store = context.read<AppStore>();
   showAppSnack(
     context,
-    'Encaissement ${payment.number} • ${formatMoney(
-      payment.amount,
-      symbol: store.settings.currencySymbol,
-      decimals: store.settings.currency == 'USD' ? 2 : 0,
-    )}',
+    'Encaissement ${payment.number} • ${formatMoney(payment.amount, symbol: store.settings.currencySymbol, decimals: store.settings.currency == 'USD' ? 2 : 0)}',
     action: SnackBarAction(
       label: 'Reçu PDF',
       onPressed: () {
@@ -122,7 +118,8 @@ class _PaymentDialogState extends State<_PaymentDialog> {
     }
     if (!widget.freeAmount && amount > widget.balance + 0.5) {
       setState(
-        () => _error = 'Le montant dépasse le solde restant de '
+        () => _error =
+            'Le montant dépasse le solde restant de '
             '${formatMoney(widget.balance, symbol: store.settings.currencySymbol)}.',
       );
       return;
@@ -187,8 +184,11 @@ class _PaymentDialogState extends State<_PaymentDialog> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.account_balance_wallet_rounded,
-                      color: AppColors.primary, size: 20),
+                  const Icon(
+                    Icons.account_balance_wallet_rounded,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(

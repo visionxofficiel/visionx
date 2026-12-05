@@ -9,72 +9,68 @@ import '../data/app_store.dart';
 import '../models/models.dart';
 
 Color orderStatusColor(OrderStatus status) => switch (status) {
-      OrderStatus.enAttente => AppColors.amber,
-      OrderStatus.enCours => AppColors.primary,
-      OrderStatus.pret => AppColors.teal,
-      OrderStatus.livre => AppColors.green,
-      OrderStatus.annule => AppColors.rose,
-    };
+  OrderStatus.enAttente => AppColors.amber,
+  OrderStatus.enCours => AppColors.primary,
+  OrderStatus.pret => AppColors.teal,
+  OrderStatus.livre => AppColors.green,
+  OrderStatus.annule => AppColors.rose,
+};
 
 Color orderPriorityColor(OrderPriority priority) => switch (priority) {
-      OrderPriority.normale => AppColors.teal,
-      OrderPriority.haute => AppColors.amber,
-      OrderPriority.urgente => AppColors.rose,
-    };
+  OrderPriority.normale => AppColors.teal,
+  OrderPriority.haute => AppColors.amber,
+  OrderPriority.urgente => AppColors.rose,
+};
 
 Color projectStatusColor(ProjectStatus status) => switch (status) {
-      ProjectStatus.devis => AppColors.violet,
-      ProjectStatus.enCours => AppColors.primary,
-      ProjectStatus.attenteClient => AppColors.amber,
-      ProjectStatus.termine => AppColors.green,
-      ProjectStatus.annule => AppColors.rose,
-    };
+  ProjectStatus.devis => AppColors.violet,
+  ProjectStatus.enCours => AppColors.primary,
+  ProjectStatus.attenteClient => AppColors.amber,
+  ProjectStatus.termine => AppColors.green,
+  ProjectStatus.annule => AppColors.rose,
+};
 
 Color paymentSourceColor(PaymentSource source) => switch (source) {
-      PaymentSource.commande => AppColors.primary,
-      PaymentSource.vente => AppColors.teal,
-      PaymentSource.formation => AppColors.violet,
-      PaymentSource.projet => AppColors.amber,
-      PaymentSource.divers => AppColors.cyan,
-    };
+  PaymentSource.commande => AppColors.primary,
+  PaymentSource.vente => AppColors.teal,
+  PaymentSource.formation => AppColors.violet,
+  PaymentSource.projet => AppColors.amber,
+  PaymentSource.divers => AppColors.cyan,
+};
 
 Color paymentMethodColor(PaymentMethod method) => switch (method) {
-      PaymentMethod.especes => AppColors.green,
-      PaymentMethod.mobileMoney => AppColors.primary,
-      PaymentMethod.carte => AppColors.violet,
-      PaymentMethod.banque => AppColors.teal,
-    };
+  PaymentMethod.especes => AppColors.green,
+  PaymentMethod.mobileMoney => AppColors.primary,
+  PaymentMethod.carte => AppColors.violet,
+  PaymentMethod.banque => AppColors.teal,
+};
 
 Color expenseCategoryColor(ExpenseCategory category) => switch (category) {
-      ExpenseCategory.loyer => AppColors.rose,
-      ExpenseCategory.salaires => AppColors.violet,
-      ExpenseCategory.fournitures => AppColors.amber,
-      ExpenseCategory.transport => AppColors.cyan,
-      ExpenseCategory.electricite => AppColors.amber,
-      ExpenseCategory.internet => AppColors.primary,
-      ExpenseCategory.impots => AppColors.rose,
-      ExpenseCategory.maintenance => AppColors.teal,
-      ExpenseCategory.divers => AppColors.primary,
-    };
+  ExpenseCategory.loyer => AppColors.rose,
+  ExpenseCategory.salaires => AppColors.violet,
+  ExpenseCategory.fournitures => AppColors.amber,
+  ExpenseCategory.transport => AppColors.cyan,
+  ExpenseCategory.electricite => AppColors.amber,
+  ExpenseCategory.internet => AppColors.primary,
+  ExpenseCategory.impots => AppColors.rose,
+  ExpenseCategory.maintenance => AppColors.teal,
+  ExpenseCategory.divers => AppColors.primary,
+};
 
 Color roleColor(UserRole role) => switch (role) {
-      UserRole.dg => AppColors.violet,
-      UserRole.caissier => AppColors.green,
-      UserRole.chefTravaux => AppColors.primary,
-      UserRole.secretaire => AppColors.teal,
-      UserRole.porteParole => AppColors.amber,
-      UserRole.formateur => AppColors.cyan,
-      UserRole.technicien => const Color(0xFF64748B),
-      UserRole.vendeur => const Color(0xFF0EA5E9),
-      UserRole.autre => const Color(0xFF64748B),
-    };
+  UserRole.dg => AppColors.violet,
+  UserRole.caissier => AppColors.green,
+  UserRole.chefTravaux => AppColors.primary,
+  UserRole.secretaire => AppColors.teal,
+  UserRole.porteParole => AppColors.amber,
+  UserRole.formateur => AppColors.cyan,
+  UserRole.technicien => const Color(0xFF64748B),
+  UserRole.vendeur => const Color(0xFF0EA5E9),
+  UserRole.autre => const Color(0xFF64748B),
+};
 
 class AppPage extends StatelessWidget {
-  const AppPage({
-    super.key,
-    required this.children,
-    this.maxWidth = 1480,
-  });
+  const AppPage({super.key, required this.children, this.maxWidth = 1480});
 
   final List<Widget> children;
   final double maxWidth;
@@ -298,7 +294,9 @@ class StatCard extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+                  color: theme.colorScheme.onSurfaceVariant.withValues(
+                    alpha: 0.8,
+                  ),
                   fontSize: 11.5,
                 ),
               ),
@@ -350,10 +348,7 @@ class SectionTitle extends StatelessWidget {
             ],
           ),
         ),
-        if (action != null) ...[
-          const SizedBox(width: 12),
-          action!,
-        ],
+        if (action != null) ...[const SizedBox(width: 12), action!],
       ],
     );
   }
@@ -438,7 +433,10 @@ class AppSearchField extends StatelessWidget {
           hintText: hint,
           prefixIcon: const Icon(Icons.search_rounded, size: 20),
           isDense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 13,
+          ),
         ),
       ),
     );
@@ -541,10 +539,7 @@ class EmptyState extends StatelessWidget {
               ),
             ),
           ],
-          if (action != null) ...[
-            const SizedBox(height: 16),
-            action!,
-          ],
+          if (action != null) ...[const SizedBox(height: 16), action!],
         ],
       ),
     );
@@ -754,11 +749,7 @@ class MoneyText extends StatelessWidget {
     final decimals = settings.currency == 'USD' ? 2 : 0;
     final theme = Theme.of(context);
     return Text(
-      formatMoney(
-        amount,
-        symbol: settings.currencySymbol,
-        decimals: decimals,
-      ),
+      formatMoney(amount, symbol: settings.currencySymbol, decimals: decimals),
       textAlign: textAlign,
       maxLines: compact ? 1 : null,
       overflow: compact ? TextOverflow.ellipsis : null,
@@ -790,9 +781,9 @@ class SecondaryMoney extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: compact ? 10.5 : 11.5,
-          ),
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        fontSize: compact ? 10.5 : 11.5,
+      ),
     );
   }
 }
@@ -822,7 +813,10 @@ class MiniBarChart extends StatelessWidget {
         ),
       );
     }
-    final maxValue = points.fold<double>(0, (max, point) => math.max(max, point.value));
+    final maxValue = points.fold<double>(
+      0,
+      (max, point) => math.max(max, point.value),
+    );
     final barArea = math.max(40.0, height - 30);
     return SizedBox(
       height: height,
@@ -845,7 +839,9 @@ class MiniBarChart extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 8.5,
                               fontWeight: FontWeight.w600,
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -858,16 +854,14 @@ class MiniBarChart extends StatelessWidget {
                           3,
                           maxValue == 0
                               ? 3
-                              : (points[index].value / maxValue) * (barArea - 22),
+                              : (points[index].value / maxValue) *
+                                    (barArea - 22),
                         ),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.bottomCenter,
                             end: Alignment.topCenter,
-                            colors: [
-                              color,
-                              color.withValues(alpha: 0.55),
-                            ],
+                            colors: [color, color.withValues(alpha: 0.55)],
                           ),
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(5),
@@ -955,9 +949,9 @@ class InfoBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    height: 1.45,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(height: 1.45),
             ),
           ),
         ],
@@ -1010,12 +1004,15 @@ void showAppSnack(
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
-      backgroundColor:
-          error ? const Color(0xFF7F1D1D) : const Color(0xFF162033),
+      backgroundColor: error
+          ? const Color(0xFF7F1D1D)
+          : const Color(0xFF162033),
       content: Row(
         children: [
           Icon(
-            error ? Icons.error_outline_rounded : Icons.check_circle_outline_rounded,
+            error
+                ? Icons.error_outline_rounded
+                : Icons.check_circle_outline_rounded,
             size: 19,
             color: Colors.white,
           ),

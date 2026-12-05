@@ -35,10 +35,10 @@ class VisionXApp extends StatelessWidget {
   const VisionXApp({super.key});
 
   ThemeMode _themeMode(String mode) => switch (mode) {
-        'light' => ThemeMode.light,
-        'dark' => ThemeMode.dark,
-        _ => ThemeMode.system,
-      };
+    'light' => ThemeMode.light,
+    'dark' => ThemeMode.dark,
+    _ => ThemeMode.system,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -50,10 +50,7 @@ class VisionXApp extends StatelessWidget {
       darkTheme: AppTheme.dark(),
       themeMode: _themeMode(store.settings.themeMode),
       locale: const Locale('fr', 'FR'),
-      supportedLocales: const [
-        Locale('fr', 'FR'),
-        Locale('en', 'US'),
-      ],
+      supportedLocales: const [Locale('fr', 'FR'), Locale('en', 'US')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

@@ -65,7 +65,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final cloud = context.watch<CloudSync>();
     final settings = store.settings;
     final theme = Theme.of(context);
-    final records = store.clients.length +
+    final records =
+        store.clients.length +
         store.services.length +
         store.products.length +
         store.orders.length +
@@ -240,8 +241,14 @@ class _SettingsPageState extends State<SettingsPage> {
                     icon: Icons.currency_exchange_rounded,
                     value: settings.currency,
                     items: const [
-                      DropdownMenuItem(value: 'CDF', child: Text('CDF — Franc congolais')),
-                      DropdownMenuItem(value: 'USD', child: Text('USD — Dollar américain')),
+                      DropdownMenuItem(
+                        value: 'CDF',
+                        child: Text('CDF — Franc congolais'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'USD',
+                        child: Text('USD — Dollar américain'),
+                      ),
                       DropdownMenuItem(value: 'EUR', child: Text('EUR — Euro')),
                     ],
                     onChanged: (value) {
@@ -253,8 +260,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: _exchangeRate,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     decoration: const InputDecoration(
                       labelText: 'Taux de change (1 USD en FC)',
                       prefixIcon: Icon(Icons.swap_horiz_rounded, size: 19),
@@ -316,8 +324,9 @@ class _SettingsPageState extends State<SettingsPage> {
                             border: Border.all(
                               color: settings.themeMode == option.$1
                                   ? AppColors.primary.withValues(alpha: 0.45)
-                                  : theme.colorScheme.outlineVariant
-                                      .withValues(alpha: 0.6),
+                                  : theme.colorScheme.outlineVariant.withValues(
+                                      alpha: 0.6,
+                                    ),
                             ),
                           ),
                           child: Row(
@@ -496,22 +505,23 @@ class _SettingsPageState extends State<SettingsPage> {
                 children: [
                   if (cloud.isAuthenticated)
                     FilledButton.icon(
-                      onPressed:
-                          _cloudBusy ? null : () => _syncCloud(context),
+                      onPressed: _cloudBusy ? null : () => _syncCloud(context),
                       icon: const Icon(Icons.sync_rounded, size: 18),
                       label: const Text('Synchroniser maintenant'),
                     ),
                   if (!cloud.isAuthenticated)
                     FilledButton.icon(
-                      onPressed:
-                          _cloudBusy ? null : () => _connectCloud(context),
+                      onPressed: _cloudBusy
+                          ? null
+                          : () => _connectCloud(context),
                       icon: const Icon(Icons.cloud_upload_rounded, size: 18),
                       label: const Text('Connecter'),
                     ),
                   if (cloud.isAuthenticated)
                     OutlinedButton.icon(
-                      onPressed:
-                          _cloudBusy ? null : () => _disconnectCloud(context),
+                      onPressed: _cloudBusy
+                          ? null
+                          : () => _disconnectCloud(context),
                       icon: const Icon(Icons.cloud_off_rounded, size: 18),
                       label: const Text('Déconnecter'),
                     ),
@@ -557,7 +567,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 children: [
                   OutlinedButton.icon(
                     onPressed: () => _resetOperations(context),
-                    icon: const Icon(Icons.cleaning_services_outlined, size: 18),
+                    icon: const Icon(
+                      Icons.cleaning_services_outlined,
+                      size: 18,
+                    ),
                     label: const Text('Réinitialiser les opérations'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.amber,
@@ -625,7 +638,11 @@ class _SettingsPageState extends State<SettingsPage> {
 
   void _saveCompany(BuildContext context) {
     if (_companyName.text.trim().isEmpty) {
-      showAppSnack(context, 'Le nom de l’entreprise est obligatoire.', error: true);
+      showAppSnack(
+        context,
+        'Le nom de l’entreprise est obligatoire.',
+        error: true,
+      );
       return;
     }
     final store = context.read<AppStore>();
@@ -707,8 +724,9 @@ class _SettingsPageState extends State<SettingsPage> {
           height: 330,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest
-                .withValues(alpha: 0.45),
+            color: Theme.of(
+              context,
+            ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
             borderRadius: BorderRadius.circular(12),
           ),
           child: SingleChildScrollView(
@@ -762,20 +780,20 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   IconData _cloudIcon(CloudSync cloud) => switch (cloud.state) {
-        CloudState.online => Icons.cloud_done_rounded,
-        CloudState.connecting => Icons.cloud_sync_rounded,
-        CloudState.error => Icons.cloud_off_rounded,
-        CloudState.disabled => Icons.cloud_off_rounded,
-        CloudState.offline => Icons.cloud_queue_rounded,
-      };
+    CloudState.online => Icons.cloud_done_rounded,
+    CloudState.connecting => Icons.cloud_sync_rounded,
+    CloudState.error => Icons.cloud_off_rounded,
+    CloudState.disabled => Icons.cloud_off_rounded,
+    CloudState.offline => Icons.cloud_queue_rounded,
+  };
 
   Color _cloudColor(CloudSync cloud) => switch (cloud.state) {
-        CloudState.online => AppColors.teal,
-        CloudState.connecting => AppColors.amber,
-        CloudState.error => AppColors.rose,
-        CloudState.disabled => AppColors.slate,
-        CloudState.offline => AppColors.blue,
-      };
+    CloudState.online => AppColors.teal,
+    CloudState.connecting => AppColors.amber,
+    CloudState.error => AppColors.rose,
+    CloudState.disabled => AppColors.slate,
+    CloudState.offline => AppColors.blue,
+  };
 
   Future<void> _syncCloud(BuildContext context) async {
     final store = context.read<AppStore>();
@@ -786,7 +804,9 @@ class _SettingsPageState extends State<SettingsPage> {
     final error = store.lastCloudError;
     showAppSnack(
       context,
-      error == null ? 'Synchronisation terminée.' : 'Synchronisation impossible : $error',
+      error == null
+          ? 'Synchronisation terminée.'
+          : 'Synchronisation impossible : $error',
       error: error != null,
     );
   }
@@ -830,12 +850,10 @@ class _SettingsPageState extends State<SettingsPage> {
           FilledButton.icon(
             onPressed: () {
               if (formKey.currentState?.validate() ?? false) {
-                Navigator.of(dialogContext).pop(
-                  (
-                    email: emailController.text.trim(),
-                    password: passwordController.text,
-                  ),
-                );
+                Navigator.of(dialogContext).pop((
+                  email: emailController.text.trim(),
+                  password: passwordController.text,
+                ));
               }
             },
             icon: const Icon(Icons.cloud_upload_rounded, size: 18),
@@ -897,8 +915,7 @@ class _SettingsPageState extends State<SettingsPage> {
       context,
       ok
           ? 'Cloud connecté et données synchronisées.'
-          : (CloudSync.instance.lastError ??
-              'Connexion Supabase impossible.'),
+          : (CloudSync.instance.lastError ?? 'Connexion Supabase impossible.'),
       error: !ok,
     );
   }

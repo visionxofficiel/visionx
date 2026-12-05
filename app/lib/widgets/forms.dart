@@ -174,7 +174,11 @@ Future<String?> showReasonDialog(
 
 /// Petite étiquette de formulaire utilisée dans les dialogues.
 class FormHint extends StatelessWidget {
-  const FormHint(this.text, {super.key, this.icon = Icons.info_outline_rounded});
+  const FormHint(
+    this.text, {
+    super.key,
+    this.icon = Icons.info_outline_rounded,
+  });
 
   final String text;
   final IconData icon;

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:visionx/core/access.dart';
 import 'package:visionx/data/app_store.dart';
 import 'package:visionx/models/models.dart';
 
@@ -87,7 +88,7 @@ void main() {
     });
 
     test('les paiements divers sont libres mais tracés', () async {
-      await store.login('secretariat', 'visionx');
+      await store.login('caisse', 'visionx');
       final payment = store.addPayment(
         sourceType: PaymentSource.divers,
         amount: 7500,
@@ -208,22 +209,124 @@ void main() {
     });
   });
 
+  group('Cloisonnement des accès', () {
+    test('chaque rôle ne voit que ses modules', () async {
+      await store.login('caisse', 'visionx');
+      expect(store.can(AppModule.cash), isTrue);
+      expect(store.can(AppModule.projects), isFalse);
+      expect(store.can(AppModule.marketing), isFalse);
+
+      await store.logout();
+      await store.login('travaux', 'visionx');
+      expect(store.can(AppModule.projects), isTrue);
+      expect(store.can(AppModule.marketing), isTrue);
+      expect(store.can(AppModule.cash), isFalse);
+
+      await store.logout();
+      await store.login('communication', 'visionx');
+      expect(store.can(AppModule.marketing), isTrue);
+      expect(store.can(AppModule.orders), isFalse);
+      expect(store.can(AppModule.catalog), isFalse);
+    });
+
+    test('le journal reste limité à ses propres actions hors DG', () async {
+      await store.login('caisse', 'visionx');
+      store.addClient(name: 'Client caisse');
+      expect(
+        store.visibleAudits.every((entry) => entry.userName == 'Caissier'),
+        isTrue,
+      );
+      final caisseAudits = store.visibleAudits.length;
+
+      await store.logout();
+      await store.login('travaux', 'visionx');
+      store.addClient(name: 'Client travaux');
+      expect(
+        store.visibleAudits.every(
+          (entry) => entry.userName == 'Chef des travaux',
+        ),
+        isTrue,
+      );
+      expect(
+        store.visibleAudits.any(
+          (entry) => entry.details.contains('Client caisse'),
+        ),
+        isFalse,
+      );
+
+      await store.logout();
+      await store.login('dg', 'visionx');
+      expect(store.visibleAudits.length, greaterThan(caisseAudits));
+      expect(
+        store.visibleAudits.any(
+          (entry) => entry.details.contains('Client caisse'),
+        ),
+        isTrue,
+      );
+    });
+
+    test('un non-DG ne modifie que sa propre fiche', () async {
+      await store.login('caisse', 'visionx');
+      final me = store.currentUser!;
+      final other = store.users.firstWhere((user) => user.id != me.id);
+      expect(
+        () => store.updateUser(other.copyWith(name: 'Modifié')),
+        throwsStateError,
+      );
+      store.updateUser(me.copyWith(name: 'Caissier test'));
+      expect(store.currentUser?.name, 'Caissier test');
+    });
+
+    test('le marketing est réservé aux rôles autorisés', () async {
+      await store.login('communication', 'visionx');
+      final account = store.addSocialAccount(
+        platform: SocialPlatform.facebook,
+        accountName: 'Page VisionX',
+        pageName: 'VisionX Officiel',
+        status: SocialAccountStatus.connecte,
+      );
+      expect(
+        store.visibleSocialAccounts.any((item) => item.id == account.id),
+        isTrue,
+      );
+      expect(
+        store.visibleAudits.any((entry) => entry.module == 'Marketing'),
+        isTrue,
+      );
+
+      await store.logout();
+      await store.login('caisse', 'visionx');
+      expect(
+        () => store.addSocialAccount(
+          platform: SocialPlatform.instagram,
+          accountName: 'Compte interdit',
+        ),
+        throwsStateError,
+      );
+    });
+  });
+
   group('Données', () {
     test('la sauvegarde peut être restaurée', () async {
       await store.login('dg', 'visionx');
       final raw = store.exportBackup();
       store.addClient(name: 'Client temporaire');
-      expect(store.clients.any((client) => client.name == 'Client temporaire'),
-          isTrue);
+      expect(
+        store.clients.any((client) => client.name == 'Client temporaire'),
+        isTrue,
+      );
 
       await store.importBackup(raw);
-      expect(store.clients.any((client) => client.name == 'Client temporaire'),
-          isFalse);
+      expect(
+        store.clients.any((client) => client.name == 'Client temporaire'),
+        isFalse,
+      );
       expect(store.currentUser, isNull);
       expect(store.users.length, 5);
     });
 
     test('la démonstration ne se charge qu’une fois', () async {
+      await store.login('dg', 'visionx');
       final before = store.orders.length;
       expect(store.loadDemoData(), isTrue);
       expect(store.orders.length, greaterThan(before));

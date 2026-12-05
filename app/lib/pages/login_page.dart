@@ -46,7 +46,9 @@ class _LoginPageState extends State<LoginPage> {
     final username = _username.text.trim();
     final password = _password.text;
     if (username.isEmpty || password.isEmpty) {
-      setState(() => _error = 'Saisissez votre identifiant et votre mot de passe.');
+      setState(
+        () => _error = 'Saisissez votre identifiant et votre mot de passe.',
+      );
       return;
     }
     setState(() {
@@ -119,22 +121,26 @@ class _LoginPageState extends State<LoginPage> {
                     if (!compact) ...[
                       Row(
                         children: [
-                          Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [AppColors.primary, AppColors.cyan],
-                              ),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Text(
-                              'VX',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 12,
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.asset(
+                              'assets/visionx-mark.png',
+                              width: 34,
+                              height: 34,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Container(
+                                width: 34,
+                                height: 34,
+                                color: AppColors.primary,
+                                alignment: Alignment.center,
+                                child: const Text(
+                                  'VX',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 12,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -324,7 +330,7 @@ class _BrandPanel extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF07101F), Color(0xFF0B1D39), Color(0xFF102C4F)],
+          colors: [Color(0xFF02050C), Color(0xFF061A38), Color(0xFF0A2B5C)],
         ),
       ),
       child: Stack(
@@ -364,11 +370,10 @@ class _BrandPanel extends StatelessWidget {
                       ClipRRect(
                         borderRadius: BorderRadius.circular(12),
                         child: Image.asset(
-                          'assets/visionx-logo.png',
+                          'assets/visionx-mark.png',
                           height: 46,
-                          width: 110,
-                          fit: BoxFit.contain,
-                          alignment: Alignment.centerLeft,
+                          width: 46,
+                          fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => const _BrandMark(),
                         ),
                       ),
@@ -431,10 +436,7 @@ class _BrandPanel extends StatelessWidget {
                         icon: Icons.print_rounded,
                         label: 'Impression & bureautique',
                       ),
-                      _Feature(
-                        icon: Icons.school_rounded,
-                        label: 'Formations',
-                      ),
+                      _Feature(icon: Icons.school_rounded, label: 'Formations'),
                       _Feature(
                         icon: Icons.code_rounded,
                         label: 'Sites & applications',
@@ -483,7 +485,7 @@ class _MobileBrandHeader extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF07101F), Color(0xFF0E2444)],
+          colors: [Color(0xFF02050C), Color(0xFF071B3A)],
         ),
       ),
       child: SafeArea(
@@ -496,11 +498,10 @@ class _MobileBrandHeader extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: Image.asset(
-                    'assets/visionx-logo.png',
+                    'assets/visionx-mark.png',
                     height: 40,
-                    width: 92,
-                    fit: BoxFit.contain,
-                    alignment: Alignment.centerLeft,
+                    width: 40,
+                    fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => const _BrandMark(),
                   ),
                 ),
@@ -579,9 +580,7 @@ class _Glow extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color, color.withValues(alpha: 0)],
-        ),
+        gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
       ),
     );
   }

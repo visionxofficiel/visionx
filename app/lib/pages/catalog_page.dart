@@ -71,10 +71,10 @@ class _CatalogPageState extends State<CatalogPage> {
         );
 
     String money(double value) => formatMoney(
-          value,
-          symbol: store.settings.currencySymbol,
-          decimals: store.settings.currency == 'USD' ? 2 : 0,
-        );
+      value,
+      symbol: store.settings.currencySymbol,
+      decimals: store.settings.currency == 'USD' ? 2 : 0,
+    );
 
     return AppPage(
       children: [
@@ -98,8 +98,8 @@ class _CatalogPageState extends State<CatalogPage> {
                 _tab == 0
                     ? 'Nouvelle prestation'
                     : _tab == 1
-                        ? 'Nouveau produit'
-                        : 'Mouvement de stock',
+                    ? 'Nouveau produit'
+                    : 'Mouvement de stock',
               ),
             ),
           ],
@@ -162,7 +162,9 @@ class _CatalogPageState extends State<CatalogPage> {
                   final filters = <Widget>[
                     AppSearchField(
                       controller: _search,
-                      width: constraints.maxWidth >= 760 ? 330 : double.infinity,
+                      width: constraints.maxWidth >= 760
+                          ? 330
+                          : double.infinity,
                       hint: _tab == 2
                           ? 'Rechercher un mouvement…'
                           : 'Rechercher dans le catalogue…',
@@ -264,8 +266,8 @@ class _CatalogPageState extends State<CatalogPage> {
         Text(
           '${services.length} prestation(s) affichée(s)',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     );
@@ -287,16 +289,15 @@ class _CatalogPageState extends State<CatalogPage> {
             product: product,
             onEdit: () => _openProductForm(context, product: product),
             onMove: () => _openStockMove(context, product: product),
-            onToggle: () =>
-                store.setProductActive(product.id, !product.active),
+            onToggle: () => store.setProductActive(product.id, !product.active),
             onDelete: () => _deleteProduct(context, product),
           ),
         const SizedBox(height: 6),
         Text(
           '${products.length} produit(s) affiché(s)',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     );
@@ -322,16 +323,18 @@ class _CatalogPageState extends State<CatalogPage> {
             child: Text(
               'Affichage des 150 mouvements les plus récents sur ${moves.length}.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
       ],
     );
   }
 
-  Future<void> _openServiceForm(BuildContext context,
-      {ServiceItem? service}) async {
+  Future<void> _openServiceForm(
+    BuildContext context, {
+    ServiceItem? service,
+  }) async {
     final saved = await showDialog<bool>(
       context: context,
       builder: (_) => _ServiceFormDialog(service: service),
@@ -343,8 +346,10 @@ class _CatalogPageState extends State<CatalogPage> {
     );
   }
 
-  Future<void> _openProductForm(BuildContext context,
-      {Product? product}) async {
+  Future<void> _openProductForm(
+    BuildContext context, {
+    Product? product,
+  }) async {
     final saved = await showDialog<bool>(
       context: context,
       builder: (_) => _ProductFormDialog(product: product),
@@ -675,8 +680,8 @@ class _ProductRow extends StatelessWidget {
                 color: product.stock <= 0
                     ? AppColors.rose
                     : product.lowStock
-                        ? AppColors.amber
-                        : AppColors.teal,
+                    ? AppColors.amber
+                    : AppColors.teal,
                 dense: true,
               ),
             ],
@@ -953,8 +958,9 @@ class _ServiceFormDialogState extends State<_ServiceFormDialog> {
               ),
               TextField(
                 controller: _price,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Prix unitaire *',
                   prefixIcon: const Icon(Icons.payments_outlined, size: 19),
@@ -1137,8 +1143,9 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
               ),
               TextField(
                 controller: _purchase,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Prix d’achat',
                   prefixIcon: const Icon(Icons.shopping_bag_outlined, size: 19),
@@ -1147,8 +1154,9 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
               ),
               TextField(
                 controller: _price,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Prix de vente *',
                   prefixIcon: const Icon(Icons.sell_outlined, size: 19),
@@ -1168,8 +1176,10 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
                   labelText: 'Seuil d’alerte',
-                  prefixIcon: Icon(Icons.notification_important_outlined,
-                      size: 19),
+                  prefixIcon: Icon(
+                    Icons.notification_important_outlined,
+                    size: 19,
+                  ),
                 ),
               ),
             ],
@@ -1313,8 +1323,9 @@ class _StockMoveDialogState extends State<_StockMoveDialog> {
               ),
               TextField(
                 controller: _quantity,
-                keyboardType:
-                    const TextInputType.numberWithOptions(signed: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  signed: true,
+                ),
                 decoration: InputDecoration(
                   labelText: _type == 'Ajustement'
                       ? 'Quantité signée (±)'

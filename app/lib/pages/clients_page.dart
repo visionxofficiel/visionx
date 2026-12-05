@@ -44,10 +44,12 @@ class _ClientsPageState extends State<ClientsPage> {
     final store = context.watch<AppStore>();
     final clients = _filtered(store);
     final entreprises = store.clients
-        .where((client) =>
-            client.type == ClientType.entreprise ||
-            client.type == ClientType.ong ||
-            client.type == ClientType.administration)
+        .where(
+          (client) =>
+              client.type == ClientType.entreprise ||
+              client.type == ClientType.ong ||
+              client.type == ClientType.administration,
+        )
         .length;
     final paymentsFromClients = store.payments
         .where((payment) => payment.sourceType == PaymentSource.divers)
@@ -184,8 +186,8 @@ class _ClientsPageState extends State<ClientsPage> {
                 Text(
                   '${clients.length} client(s) affiché(s) sur ${store.clients.length}',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ],
@@ -249,7 +251,8 @@ class _ClientsPageState extends State<ClientsPage> {
       context: context,
       builder: (dialogContext) => AppDialog(
         title: client.name,
-        subtitle: '${client.type.label} • Client depuis ${formatDate(client.createdAt)}',
+        subtitle:
+            '${client.type.label} • Client depuis ${formatDate(client.createdAt)}',
         maxWidth: 790,
         actions: [
           TextButton(
@@ -285,44 +288,49 @@ class _ClientsPageState extends State<ClientsPage> {
         ],
         child: Consumer<AppStore>(
           builder: (context, store, _) {
-            final orders = store.orders
-                .where((order) => order.clientId == client.id)
-                .toList()
-              ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-            final sales = store.sales
-                .where((sale) => sale.clientId == client.id)
-                .toList()
-              ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+            final orders =
+                store.orders
+                    .where((order) => order.clientId == client.id)
+                    .toList()
+                  ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+            final sales =
+                store.sales.where((sale) => sale.clientId == client.id).toList()
+                  ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
             final enrollments = store.enrollments
                 .where((item) => item.clientId == client.id)
                 .toList();
             final projects = store.projects
                 .where((project) => project.clientId == client.id)
                 .toList();
-            final payments = store.payments
-                .where((payment) =>
-                    payment.clientId == client.id ||
-                    (payment.clientId == null &&
-                        payment.clientName.toLowerCase() ==
-                            client.name.toLowerCase()))
-                .toList()
-              ..sort((a, b) => b.date.compareTo(a.date));
+            final payments =
+                store.payments
+                    .where(
+                      (payment) =>
+                          payment.clientId == client.id ||
+                          (payment.clientId == null &&
+                              payment.clientName.toLowerCase() ==
+                                  client.name.toLowerCase()),
+                    )
+                    .toList()
+                  ..sort((a, b) => b.date.compareTo(a.date));
 
             var receivable = 0.0;
             for (final order in orders) {
               if (order.status == OrderStatus.annule) continue;
-              final left = order.total -
-                  store.paidFor(PaymentSource.commande, order.id);
+              final left =
+                  order.total - store.paidFor(PaymentSource.commande, order.id);
               if (left > 0) receivable += left;
             }
             for (final enrollment in enrollments) {
-              final left = enrollment.fee -
+              final left =
+                  enrollment.fee -
                   store.paidFor(PaymentSource.formation, enrollment.id);
               if (left > 0) receivable += left;
             }
             for (final project in projects) {
               if (project.status == ProjectStatus.annule) continue;
-              final left = project.budget -
+              final left =
+                  project.budget -
                   store.paidFor(PaymentSource.projet, project.id);
               if (left > 0) receivable += left;
             }
@@ -505,17 +513,19 @@ class _ClientRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = context.watch<AppStore>();
     final theme = Theme.of(context);
-    final activity = store.orders.where((order) => order.clientId == client.id).length +
+    final activity =
+        store.orders.where((order) => order.clientId == client.id).length +
         store.sales.where((sale) => sale.clientId == client.id).length +
-        store.enrollments
-            .where((item) => item.clientId == client.id)
-            .length +
+        store.enrollments.where((item) => item.clientId == client.id).length +
         store.projects.where((project) => project.clientId == client.id).length;
     final paid = store.payments
-        .where((payment) =>
-            payment.clientId == client.id ||
-            (payment.clientId == null &&
-                payment.clientName.toLowerCase() == client.name.toLowerCase()))
+        .where(
+          (payment) =>
+              payment.clientId == client.id ||
+              (payment.clientId == null &&
+                  payment.clientName.toLowerCase() ==
+                      client.name.toLowerCase()),
+        )
         .fold<double>(0, (sum, payment) => sum + payment.amount);
 
     return InkWell(
@@ -668,11 +678,11 @@ class _ClientRow extends StatelessWidget {
 }
 
 Color _colorFor(ClientType type) => switch (type) {
-      ClientType.particulier => AppColors.primary,
-      ClientType.entreprise => AppColors.violet,
-      ClientType.ong => AppColors.teal,
-      ClientType.administration => AppColors.amber,
-    };
+  ClientType.particulier => AppColors.primary,
+  ClientType.entreprise => AppColors.violet,
+  ClientType.ong => AppColors.teal,
+  ClientType.administration => AppColors.amber,
+};
 
 class _MiniStat extends StatelessWidget {
   const _MiniStat({
@@ -700,9 +710,9 @@ class _MiniStat extends StatelessWidget {
           Text(
             label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 9.5,
-                ),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 9.5,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
@@ -710,9 +720,9 @@ class _MiniStat extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w800,
-                ),
+              color: color,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ],
       ),
@@ -866,8 +876,7 @@ class _ClientFormDialogState extends State<_ClientFormDialog> {
   Widget build(BuildContext context) {
     return AppDialog(
       title: widget.client == null ? 'Nouveau client' : 'Modifier le client',
-      subtitle:
-          'Les coordonnées facilitent les relances et la facturation.',
+      subtitle: 'Les coordonnées facilitent les relances et la facturation.',
       maxWidth: 680,
       actions: [
         TextButton(

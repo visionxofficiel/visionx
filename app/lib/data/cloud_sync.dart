@@ -45,17 +45,17 @@ class CloudSync extends ChangeNotifier {
   String? get currentEmail => client?.auth.currentUser?.email;
 
   String get statusLabel => switch (state) {
-        CloudState.disabled => 'Supabase non configuré',
-        CloudState.offline => 'Cloud non connecté',
-        CloudState.connecting => 'Connexion au cloud…',
-        CloudState.online => 'Cloud synchronisé',
-        CloudState.error => 'Cloud indisponible',
-      };
+    CloudState.disabled => 'Supabase non configuré',
+    CloudState.offline => 'Cloud non connecté',
+    CloudState.connecting => 'Connexion au cloud…',
+    CloudState.online => 'Cloud synchronisé',
+    CloudState.error => 'Cloud indisponible',
+  };
 
   String suggestedEmail(String? username) =>
       username == null || username.trim().isEmpty
-          ? ''
-          : SupabaseConfig.emailFor(username);
+      ? ''
+      : SupabaseConfig.emailFor(username);
 
   Future<void> init() async {
     if (_initialized || !SupabaseConfig.isConfigured) return;
@@ -86,10 +86,7 @@ class CloudSync extends ChangeNotifier {
     }
   }
 
-  Future<bool> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> signIn({required String email, required String password}) async {
     if (!_initialized) return false;
     state = CloudState.connecting;
     lastError = null;
@@ -164,7 +161,8 @@ class CloudSync extends ChangeNotifier {
       data: rawData is Map
           ? Map<String, dynamic>.from(rawData)
           : <String, dynamic>{},
-      updatedAt: DateTime.tryParse(response['updated_at']?.toString() ?? '') ??
+      updatedAt:
+          DateTime.tryParse(response['updated_at']?.toString() ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
       updatedBy: response['updated_by']?.toString() ?? '',
     );

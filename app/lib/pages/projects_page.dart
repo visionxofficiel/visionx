@@ -45,9 +45,11 @@ class _ProjectsPageState extends State<ProjectsPage> {
     final store = context.watch<AppStore>();
     final projects = _filtered(store);
     final active = store.projects
-        .where((project) =>
-            project.status == ProjectStatus.enCours ||
-            project.status == ProjectStatus.attenteClient)
+        .where(
+          (project) =>
+              project.status == ProjectStatus.enCours ||
+              project.status == ProjectStatus.attenteClient,
+        )
         .toList();
     final totalBudget = store.projects
         .where((project) => project.status != ProjectStatus.annule)
@@ -57,15 +59,14 @@ class _ProjectsPageState extends State<ProjectsPage> {
         .fold<double>(0, (sum, payment) => sum + payment.amount);
     final openTasks = store.projects.fold<int>(
       0,
-      (sum, project) =>
-          sum + project.tasks.where((task) => !task.done).length,
+      (sum, project) => sum + project.tasks.where((task) => !task.done).length,
     );
 
     String money(double value) => formatMoney(
-          value,
-          symbol: store.settings.currencySymbol,
-          decimals: store.settings.currency == 'USD' ? 2 : 0,
-        );
+      value,
+      symbol: store.settings.currencySymbol,
+      decimals: store.settings.currency == 'USD' ? 2 : 0,
+    );
 
     return AppPage(
       children: [
@@ -265,7 +266,8 @@ class _ProjectsPageState extends State<ProjectsPage> {
   Future<void> _print(BuildContext context, Project project) async {
     final store = context.read<AppStore>();
     try {
-      final invoice = store.invoiceFor(PaymentSource.projet, project.id) ??
+      final invoice =
+          store.invoiceFor(PaymentSource.projet, project.id) ??
           (project.status == ProjectStatus.annule
               ? null
               : store.ensureProjectInvoice(project.id));
@@ -283,9 +285,11 @@ class _ProjectsPageState extends State<ProjectsPage> {
         invoice: invoice,
         settings: store.settings,
         payments: store.payments
-            .where((payment) =>
-                payment.sourceType == PaymentSource.projet &&
-                payment.sourceId == project.id)
+            .where(
+              (payment) =>
+                  payment.sourceType == PaymentSource.projet &&
+                  payment.sourceId == project.id,
+            )
             .toList(),
       );
     } catch (error) {
@@ -357,12 +361,15 @@ class _ProjectsPageState extends State<ProjectsPage> {
           builder: (context, store, _) {
             final current = store.projectById(project.id) ?? project;
             final paid = store.paidFor(PaymentSource.projet, current.id);
-            final balance =
-                (current.budget - paid).clamp(0, double.infinity).toDouble();
+            final balance = (current.budget - paid)
+                .clamp(0, double.infinity)
+                .toDouble();
             final payments = store.payments
-                .where((payment) =>
-                    payment.sourceType == PaymentSource.projet &&
-                    payment.sourceId == current.id)
+                .where(
+                  (payment) =>
+                      payment.sourceType == PaymentSource.projet &&
+                      payment.sourceId == current.id,
+                )
                 .toList();
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -383,7 +390,8 @@ class _ProjectsPageState extends State<ProjectsPage> {
                     if (current.deadline != null)
                       StatusChip(
                         label: 'Échéance ${formatDate(current.deadline)}',
-                        color: current.status != ProjectStatus.termine &&
+                        color:
+                            current.status != ProjectStatus.termine &&
                                 daysUntil(current.deadline) < 0
                             ? AppColors.rose
                             : AppColors.teal,
@@ -449,8 +457,9 @@ class _ProjectsPageState extends State<ProjectsPage> {
                   child: LinearProgressIndicator(
                     value: current.progress,
                     minHeight: 7,
-                    backgroundColor:
-                        Theme.of(context).colorScheme.surfaceContainerHighest,
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
                     color: projectStatusColor(current.status),
                   ),
                 ),
@@ -458,9 +467,9 @@ class _ProjectsPageState extends State<ProjectsPage> {
                 Text(
                   '${(current.progress * 100).round()} % • ${current.completedTasks}/${current.tasks.length} tâche(s) terminée(s)',
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 9.5,
-                      ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 9.5,
+                  ),
                 ),
                 if (current.description.trim().isNotEmpty) ...[
                   const SizedBox(height: 12),
@@ -509,19 +518,18 @@ class _ProjectsPageState extends State<ProjectsPage> {
                       title: Text(
                         task.title,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              decoration: task.done
-                                  ? TextDecoration.lineThrough
-                                  : null,
-                            ),
+                          decoration: task.done
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
                       ),
                       subtitle: task.dueDate == null
                           ? null
                           : Text(
                               'Échéance ${formatDate(task.dueDate)}',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(fontSize: 9.5),
+                              style: Theme.of(
+                                context,
+                              ).textTheme.labelSmall?.copyWith(fontSize: 9.5),
                             ),
                       secondary: IconButton(
                         tooltip: 'Supprimer la tâche',
@@ -545,10 +553,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
                   ),
                   const SizedBox(height: 6),
                   for (final payment in payments)
-                    _PaymentLine(
-                      payment: payment,
-                      settings: store.settings,
-                    ),
+                    _PaymentLine(payment: payment, settings: store.settings),
                 ],
               ],
             );
@@ -617,8 +622,9 @@ class _ProjectCard extends StatelessWidget {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: projectStatusColor(project.status)
-                        .withValues(alpha: 0.09),
+                    color: projectStatusColor(
+                      project.status,
+                    ).withValues(alpha: 0.09),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -714,8 +720,7 @@ class _ProjectCard extends StatelessWidget {
                       child: ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        leading:
-                            Icon(Icons.picture_as_pdf_outlined, size: 18),
+                        leading: Icon(Icons.picture_as_pdf_outlined, size: 18),
                         title: Text('Facture PDF'),
                       ),
                     ),
@@ -765,7 +770,8 @@ class _ProjectCard extends StatelessWidget {
                 if (project.deadline != null)
                   StatusChip(
                     label: formatDate(project.deadline),
-                    color: project.status != ProjectStatus.termine &&
+                    color:
+                        project.status != ProjectStatus.termine &&
                             daysUntil(project.deadline) < 0
                         ? AppColors.rose
                         : AppColors.teal,
@@ -821,7 +827,9 @@ class _ProjectCard extends StatelessWidget {
                             ? 'Payé'
                             : 'Reste ${formatMoney(balance, symbol: settings.currencySymbol)}',
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: balance <= 0 ? AppColors.green : AppColors.rose,
+                          color: balance <= 0
+                              ? AppColors.green
+                              : AppColors.rose,
                           fontSize: 9,
                           fontWeight: FontWeight.w600,
                         ),
@@ -831,10 +839,7 @@ class _ProjectCard extends StatelessWidget {
                 ),
                 OutlinedButton(
                   onPressed: onOpen,
-                  child: const Text(
-                    'Ouvrir',
-                    style: TextStyle(fontSize: 11),
-                  ),
+                  child: const Text('Ouvrir', style: TextStyle(fontSize: 11)),
                 ),
               ],
             ),
@@ -846,12 +851,12 @@ class _ProjectCard extends StatelessWidget {
 }
 
 IconData _iconFor(ProjectType type) => switch (type) {
-      ProjectType.siteWeb => Icons.language_rounded,
-      ProjectType.applicationMobile => Icons.phone_android_rounded,
-      ProjectType.applicationDesktop => Icons.desktop_windows_rounded,
-      ProjectType.logiciel => Icons.terminal_rounded,
-      ProjectType.autre => Icons.rocket_launch_rounded,
-    };
+  ProjectType.siteWeb => Icons.language_rounded,
+  ProjectType.applicationMobile => Icons.phone_android_rounded,
+  ProjectType.applicationDesktop => Icons.desktop_windows_rounded,
+  ProjectType.logiciel => Icons.terminal_rounded,
+  ProjectType.autre => Icons.rocket_launch_rounded,
+};
 
 class _PaymentLine extends StatelessWidget {
   const _PaymentLine({required this.payment, required this.settings});
@@ -922,10 +927,10 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
       return;
     }
     context.read<AppStore>().addProjectTask(
-          widget.project.id,
-          _title.text,
-          _dueDate,
-        );
+      widget.project.id,
+      _title.text,
+      _dueDate,
+    );
     Navigator.of(context).pop(true);
   }
 
@@ -1167,10 +1172,7 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
                 value: _status,
                 items: [
                   for (final status in ProjectStatus.values)
-                    DropdownMenuItem(
-                      value: status,
-                      child: Text(status.label),
-                    ),
+                    DropdownMenuItem(value: status, child: Text(status.label)),
                 ],
                 onChanged: (value) {
                   if (value != null) setState(() => _status = value);
@@ -1178,11 +1180,15 @@ class _ProjectFormDialogState extends State<_ProjectFormDialog> {
               ),
               TextField(
                 controller: _budget,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Budget *',
-                  prefixIcon: const Icon(Icons.request_quote_outlined, size: 19),
+                  prefixIcon: const Icon(
+                    Icons.request_quote_outlined,
+                    size: 19,
+                  ),
                   suffixText: settings.currencySymbol,
                 ),
               ),

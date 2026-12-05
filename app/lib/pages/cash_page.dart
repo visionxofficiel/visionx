@@ -33,24 +33,27 @@ class _CashPageState extends State<CashPage> {
   }
 
   String get _periodLabel => switch (_period) {
-        0 => 'Aujourd’hui',
-        1 => '7 derniers jours',
-        2 => '30 derniers jours',
-        _ => 'Tout l’historique',
-      };
+    0 => 'Aujourd’hui',
+    1 => '7 derniers jours',
+    2 => '30 derniers jours',
+    _ => 'Tout l’historique',
+  };
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<AppStore>();
     final settings = store.settings;
     final now = DateTime.now();
-    final payments = store
-        .paymentsBetween(_start, now)
-        .where((payment) =>
-            (_method == null || payment.method == _method) &&
-            (_source == null || payment.sourceType == _source))
-        .toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
+    final payments =
+        store
+            .paymentsBetween(_start, now)
+            .where(
+              (payment) =>
+                  (_method == null || payment.method == _method) &&
+                  (_source == null || payment.sourceType == _source),
+            )
+            .toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
     final expenses = store.expensesBetween(_start, now).toList()
       ..sort((a, b) => b.date.compareTo(a.date));
     final todayPayments = store.paymentsBetween(now, now);
@@ -70,10 +73,10 @@ class _CashPageState extends State<CashPage> {
     final difference = todayClosure?.difference;
 
     String money(double value) => formatMoney(
-          value,
-          symbol: settings.currencySymbol,
-          decimals: settings.currency == 'USD' ? 2 : 0,
-        );
+      value,
+      symbol: settings.currencySymbol,
+      decimals: settings.currency == 'USD' ? 2 : 0,
+    );
 
     return AppPage(
       children: [
@@ -120,20 +123,22 @@ class _CashPageState extends State<CashPage> {
               caption: '${todayExpenses.length} sortie(s) justifiée(s)',
             ),
             StatCard(
-              label: todayClosure == null ? 'Caisse théorique' : 'Écart de caisse',
+              label: todayClosure == null
+                  ? 'Caisse théorique'
+                  : 'Écart de caisse',
               value: todayClosure == null
                   ? money(theoretical)
                   : difference == null
-                      ? '—'
-                      : money(difference),
+                  ? '—'
+                  : money(difference),
               icon: todayClosure == null
                   ? Icons.calculate_rounded
                   : Icons.fact_check_rounded,
               color: todayClosure == null
                   ? AppColors.violet
                   : (difference ?? 0) == 0
-                      ? AppColors.green
-                      : AppColors.amber,
+                  ? AppColors.green
+                  : AppColors.amber,
               caption: todayClosure == null
                   ? 'Non encore clôturée'
                   : 'Caisse clôturée par ${todayClosure.closedBy}',
@@ -160,8 +165,7 @@ class _CashPageState extends State<CashPage> {
             children: [
               SectionTitle(
                 title: 'Encaissements',
-                subtitle:
-                    '${payments.length} paiement(s) • $_periodLabel',
+                subtitle: '${payments.length} paiement(s) • $_periodLabel',
                 action: Wrap(
                   spacing: 8,
                   children: [
@@ -181,14 +185,12 @@ class _CashPageState extends State<CashPage> {
                 children: [
                   for (var index = 0; index < 4; index++)
                     ChoiceChip(
-                      label: Text(
-                        switch (index) {
-                          0 => 'Aujourd’hui',
-                          1 => '7 jours',
-                          2 => '30 jours',
-                          _ => 'Tout',
-                        },
-                      ),
+                      label: Text(switch (index) {
+                        0 => 'Aujourd’hui',
+                        1 => '7 jours',
+                        2 => '30 jours',
+                        _ => 'Tout',
+                      }),
                       selected: _period == index,
                       onSelected: (_) => setState(() => _period = index),
                     ),
@@ -280,10 +282,7 @@ class _CashPageState extends State<CashPage> {
                 for (final expense in expenses.take(120))
                   _ExpenseRow(
                     expense: expense,
-                    onEdit: () => _openExpenseForm(
-                      context,
-                      expense: expense,
-                    ),
+                    onEdit: () => _openExpenseForm(context, expense: expense),
                     onDelete: () => _deleteExpense(context, expense),
                   ),
             ],
@@ -343,7 +342,10 @@ class _CashPageState extends State<CashPage> {
     );
   }
 
-  Future<void> _openExpenseForm(BuildContext context, {Expense? expense}) async {
+  Future<void> _openExpenseForm(
+    BuildContext context, {
+    Expense? expense,
+  }) async {
     final saved = await showDialog<bool>(
       context: context,
       builder: (_) => _ExpenseFormDialog(expense: expense),
@@ -439,18 +441,18 @@ class _MethodCard extends StatelessWidget {
                 Text(
                   method.label,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 9.5,
-                      ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 9.5,
+                  ),
                 ),
                 Text(
                   money,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: color,
-                      ),
+                    fontWeight: FontWeight.w800,
+                    color: color,
+                  ),
                 ),
               ],
             ),
@@ -462,11 +464,11 @@ class _MethodCard extends StatelessWidget {
 }
 
 IconData _iconFor(PaymentMethod method) => switch (method) {
-      PaymentMethod.especes => Icons.payments_rounded,
-      PaymentMethod.mobileMoney => Icons.phone_android_rounded,
-      PaymentMethod.banque => Icons.account_balance_rounded,
-      PaymentMethod.carte => Icons.credit_card_rounded,
-    };
+  PaymentMethod.especes => Icons.payments_rounded,
+  PaymentMethod.mobileMoney => Icons.phone_android_rounded,
+  PaymentMethod.banque => Icons.account_balance_rounded,
+  PaymentMethod.carte => Icons.credit_card_rounded,
+};
 
 class _PaymentRow extends StatelessWidget {
   const _PaymentRow({
@@ -711,8 +713,8 @@ class _ClosureRow extends StatelessWidget {
     final color = closure.difference == 0
         ? AppColors.green
         : closure.difference > 0
-            ? AppColors.amber
-            : AppColors.rose;
+        ? AppColors.amber
+        : AppColors.rose;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
       child: Row(
@@ -845,15 +847,17 @@ class _ClosureDialogState extends State<_ClosureDialog> {
     final settings = store.settings;
     final opening = parseAmount(_opening.text) ?? 0;
     final counted = parseAmount(_counted.text) ?? 0;
-    final theoretical = opening + store.cashInOn(DateTime.now()) -
+    final theoretical =
+        opening +
+        store.cashInOn(DateTime.now()) -
         store.expensesOn(DateTime.now());
     final difference = counted - theoretical;
 
     String money(double value) => formatMoney(
-          value,
-          symbol: settings.currencySymbol,
-          decimals: settings.currency == 'USD' ? 2 : 0,
-        );
+      value,
+      symbol: settings.currencySymbol,
+      decimals: settings.currency == 'USD' ? 2 : 0,
+    );
 
     return AppDialog(
       title: 'Clôturer la caisse',
@@ -884,20 +888,24 @@ class _ClosureDialogState extends State<_ClosureDialog> {
             children: [
               TextField(
                 controller: _opening,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Fond de caisse',
-                  prefixIcon: const Icon(Icons.account_balance_wallet_outlined,
-                      size: 19),
+                  prefixIcon: const Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 19,
+                  ),
                   suffixText: settings.currencySymbol,
                 ),
                 onChanged: (_) => setState(() {}),
               ),
               TextField(
                 controller: _counted,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Montant compté *',
                   prefixIcon: const Icon(Icons.calculate_outlined, size: 19),
@@ -929,8 +937,8 @@ class _ClosureDialogState extends State<_ClosureDialog> {
                   color: difference == 0
                       ? AppColors.green
                       : difference > 0
-                          ? AppColors.amber
-                          : AppColors.rose,
+                      ? AppColors.amber
+                      : AppColors.rose,
                 ),
               ],
             ),
@@ -982,16 +990,16 @@ class _Line extends StatelessWidget {
             child: Text(
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           Text(
             value,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-                  color: color,
-                ),
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              color: color,
+            ),
           ),
         ],
       ),
@@ -1077,7 +1085,9 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
   Widget build(BuildContext context) {
     final settings = context.watch<AppStore>().settings;
     return AppDialog(
-      title: widget.expense == null ? 'Nouvelle dépense' : 'Modifier la dépense',
+      title: widget.expense == null
+          ? 'Nouvelle dépense'
+          : 'Modifier la dépense',
       subtitle: 'Toute sortie doit être justifiée et traçable.',
       maxWidth: 600,
       actions: [
@@ -1123,8 +1133,9 @@ class _ExpenseFormDialogState extends State<_ExpenseFormDialog> {
               ),
               TextField(
                 controller: _amount,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Montant *',
                   prefixIcon: const Icon(Icons.payments_outlined, size: 19),

@@ -114,9 +114,11 @@ class _PosPageState extends State<PosPage> {
                 invoice: invoice,
                 settings: store.settings,
                 payments: store.payments
-                    .where((payment) =>
-                        payment.sourceType == PaymentSource.vente &&
-                        payment.sourceId == sale.id)
+                    .where(
+                      (payment) =>
+                          payment.sourceType == PaymentSource.vente &&
+                          payment.sourceId == sale.id,
+                    )
                     .toList(),
               );
             } catch (error) {
@@ -147,10 +149,10 @@ class _PosPageState extends State<PosPage> {
         .toList();
 
     String money(double value) => formatMoney(
-          value,
-          symbol: store.settings.currencySymbol,
-          decimals: store.settings.currency == 'USD' ? 2 : 0,
-        );
+      value,
+      symbol: store.settings.currencySymbol,
+      decimals: store.settings.currency == 'USD' ? 2 : 0,
+    );
 
     return AppPage(
       children: [
@@ -204,8 +206,9 @@ class _PosPageState extends State<PosPage> {
               label: 'Stock faible',
               value: '${store.lowStockProducts.length}',
               icon: Icons.warning_amber_rounded,
-              color:
-                  store.lowStockProducts.isEmpty ? AppColors.teal : AppColors.rose,
+              color: store.lowStockProducts.isEmpty
+                  ? AppColors.teal
+                  : AppColors.rose,
               caption: 'Produits à réapprovisionner',
             ),
           ],
@@ -289,7 +292,9 @@ class _PosPageState extends State<PosPage> {
                                 product: product,
                                 quantity: _cart[product.id] ?? 0,
                                 currencySymbol: store.settings.currencySymbol,
-                                decimals: store.settings.currency == 'USD' ? 2 : 0,
+                                decimals: store.settings.currency == 'USD'
+                                    ? 2
+                                    : 0,
                                 onAdd: () => _add(store, product),
                               ),
                           ],
@@ -342,11 +347,7 @@ class _PosPageState extends State<PosPage> {
             if (!wide) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  cart,
-                  const SizedBox(height: 16),
-                  catalogue,
-                ],
+                children: [cart, const SizedBox(height: 16), catalogue],
               );
             }
             return Row(
@@ -366,7 +367,8 @@ class _PosPageState extends State<PosPage> {
             children: [
               SectionTitle(
                 title: 'Ventes récentes',
-                subtitle: 'Annulation possible uniquement avant clôture comptable.',
+                subtitle:
+                    'Annulation possible uniquement avant clôture comptable.',
                 action: TextButton(
                   onPressed: () => setState(() {}),
                   child: const Text('Actualiser'),
@@ -398,7 +400,8 @@ class _PosPageState extends State<PosPage> {
   Future<void> _printSale(BuildContext context, Sale sale) async {
     final store = context.read<AppStore>();
     try {
-      final invoice = store.invoiceFor(PaymentSource.vente, sale.id) ??
+      final invoice =
+          store.invoiceFor(PaymentSource.vente, sale.id) ??
           (sale.cancelled ? null : store.ensureSaleInvoice(sale.id));
       if (invoice == null) {
         if (context.mounted) {
@@ -414,9 +417,11 @@ class _PosPageState extends State<PosPage> {
         invoice: invoice,
         settings: store.settings,
         payments: store.payments
-            .where((payment) =>
-                payment.sourceType == PaymentSource.vente &&
-                payment.sourceId == sale.id)
+            .where(
+              (payment) =>
+                  payment.sourceType == PaymentSource.vente &&
+                  payment.sourceId == sale.id,
+            )
             .toList(),
       );
     } catch (error) {
@@ -485,9 +490,11 @@ class _PosPageState extends State<PosPage> {
         child: Consumer<AppStore>(
           builder: (context, store, _) {
             final payments = store.payments
-                .where((payment) =>
-                    payment.sourceType == PaymentSource.vente &&
-                    payment.sourceId == sale.id)
+                .where(
+                  (payment) =>
+                      payment.sourceType == PaymentSource.vente &&
+                      payment.sourceId == sale.id,
+                )
                 .toList();
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -607,8 +614,9 @@ class _ProductCard extends StatelessWidget {
     return AppCard(
       padding: const EdgeInsets.all(14),
       onTap: product.stock <= 0 ? null : onAdd,
-      borderColor:
-          quantity > 0 ? AppColors.primary.withValues(alpha: 0.45) : null,
+      borderColor: quantity > 0
+          ? AppColors.primary.withValues(alpha: 0.45)
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -618,16 +626,17 @@ class _ProductCard extends StatelessWidget {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: (low ? AppColors.rose : AppColors.teal)
-                      .withValues(alpha: 0.09),
+                  color: (low ? AppColors.rose : AppColors.teal).withValues(
+                    alpha: 0.09,
+                  ),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   product.category == ProductCategory.ordinateurs
                       ? Icons.laptop_mac_rounded
                       : product.category == ProductCategory.consommables
-                          ? Icons.print_rounded
-                          : Icons.inventory_2_rounded,
+                      ? Icons.print_rounded
+                      : Icons.inventory_2_rounded,
                   size: 17,
                   color: low ? AppColors.rose : AppColors.teal,
                 ),
@@ -635,8 +644,10 @@ class _ProductCard extends StatelessWidget {
               const Spacer(),
               if (quantity > 0)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.primary,
                     borderRadius: BorderRadius.circular(999),
@@ -693,8 +704,8 @@ class _ProductCard extends StatelessWidget {
                 color: product.stock <= 0
                     ? AppColors.rose
                     : low
-                        ? AppColors.amber
-                        : AppColors.teal,
+                    ? AppColors.amber
+                    : AppColors.teal,
                 dense: true,
               ),
             ],
@@ -829,8 +840,9 @@ class _CartPanel extends StatelessWidget {
               ),
               TextField(
                 controller: discountController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Remise',
                   prefixIcon: const Icon(Icons.percent_rounded, size: 19),
@@ -881,8 +893,8 @@ class _CartPanel extends StatelessWidget {
                     Text(
                       'Total à payer',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const Spacer(),
                     Column(
@@ -1087,8 +1099,7 @@ class _SaleRow extends StatelessWidget {
               compact: true,
               style: theme.textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w700,
-                decoration:
-                    sale.cancelled ? TextDecoration.lineThrough : null,
+                decoration: sale.cancelled ? TextDecoration.lineThrough : null,
               ),
             ),
             PopupMenuButton<String>(
@@ -1220,8 +1231,8 @@ class _TotalLine extends StatelessWidget {
             child: Text(
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           Text(
@@ -1231,9 +1242,9 @@ class _TotalLine extends StatelessWidget {
               decimals: settings.currency == 'USD' ? 2 : 0,
             ),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-                  color: color,
-                ),
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              color: color,
+            ),
           ),
         ],
       ),

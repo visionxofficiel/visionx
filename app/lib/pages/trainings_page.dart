@@ -52,10 +52,10 @@ class _TrainingsPageState extends State<TrainingsPage> {
     final collected = store.collectedTrainingFees;
 
     String money(double value) => formatMoney(
-          value,
-          symbol: store.settings.currencySymbol,
-          decimals: store.settings.currency == 'USD' ? 2 : 0,
-        );
+      value,
+      symbol: store.settings.currencySymbol,
+      decimals: store.settings.currency == 'USD' ? 2 : 0,
+    );
 
     return AppPage(
       children: [
@@ -157,7 +157,8 @@ class _TrainingsPageState extends State<TrainingsPage> {
                       _TrainingCard(
                         training: training,
                         onOpen: () => _openEnrollments(context, training),
-                        onEdit: () => _openTrainingForm(context, training: training),
+                        onEdit: () =>
+                            _openTrainingForm(context, training: training),
                         onToggle: () {
                           store.setTrainingActive(
                             training.id,
@@ -181,8 +182,10 @@ class _TrainingsPageState extends State<TrainingsPage> {
     );
   }
 
-  Future<void> _openTrainingForm(BuildContext context,
-      {Training? training}) async {
+  Future<void> _openTrainingForm(
+    BuildContext context, {
+    Training? training,
+  }) async {
     final saved = await showDialog<bool>(
       context: context,
       builder: (_) => _TrainingFormDialog(training: training),
@@ -245,9 +248,13 @@ class _TrainingCard extends StatelessWidget {
     final settings = store.settings;
     final enrollments = store.enrollmentsFor(training.id);
     final paid = store.payments
-        .where((payment) =>
-            payment.sourceType == PaymentSource.formation &&
-            enrollments.any((enrollment) => enrollment.id == payment.sourceId))
+        .where(
+          (payment) =>
+              payment.sourceType == PaymentSource.formation &&
+              enrollments.any(
+                (enrollment) => enrollment.id == payment.sourceId,
+              ),
+        )
         .fold<double>(0, (sum, payment) => sum + payment.amount);
     final seats = store.seatsLeft(training);
     final ratio = training.capacity <= 0
@@ -361,9 +368,7 @@ class _TrainingCard extends StatelessWidget {
                             : Icons.unarchive_outlined,
                         size: 18,
                       ),
-                      title: Text(
-                        training.active ? 'Archiver' : 'Réactiver',
-                      ),
+                      title: Text(training.active ? 'Archiver' : 'Réactiver'),
                     ),
                   ),
                   const PopupMenuDivider(),
@@ -568,8 +573,7 @@ class _EnrollmentsDialog extends StatelessWidget {
                 const EmptyState(
                   icon: Icons.groups_outlined,
                   title: 'Aucun apprenant',
-                  message:
-                      'Inscrivez le premier apprenant à cette formation.',
+                  message: 'Inscrivez le premier apprenant à cette formation.',
                 )
               else
                 for (final enrollment in enrollments)
@@ -603,10 +607,8 @@ class _EnrollmentsDialog extends StatelessWidget {
   ) async {
     final saved = await showDialog<bool>(
       context: context,
-      builder: (_) => _EnrollmentFormDialog(
-        training: training,
-        enrollment: enrollment,
-      ),
+      builder: (_) =>
+          _EnrollmentFormDialog(training: training, enrollment: enrollment),
     );
     if (!context.mounted || saved != true) return;
     showAppSnack(context, 'Inscription mise à jour.');
@@ -640,9 +642,11 @@ class _EnrollmentsDialog extends StatelessWidget {
         invoice: invoice,
         settings: store.settings,
         payments: store.payments
-            .where((payment) =>
-                payment.sourceType == PaymentSource.formation &&
-                payment.sourceId == enrollment.id)
+            .where(
+              (payment) =>
+                  payment.sourceType == PaymentSource.formation &&
+                  payment.sourceId == enrollment.id,
+            )
             .toList(),
       );
     } catch (error) {
@@ -850,9 +854,9 @@ class _MiniStat extends StatelessWidget {
           Text(
             label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 9,
-                ),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 9,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
@@ -860,9 +864,9 @@ class _MiniStat extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w800,
-                ),
+              color: color,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ],
       ),
@@ -871,11 +875,11 @@ class _MiniStat extends StatelessWidget {
 }
 
 IconData _iconFor(TrainingCategory category) => switch (category) {
-      TrainingCategory.informatique => Icons.computer_rounded,
-      TrainingCategory.anglais => Icons.translate_rounded,
-      TrainingCategory.bureautique => Icons.workspace_premium_rounded,
-      TrainingCategory.autre => Icons.school_rounded,
-    };
+  TrainingCategory.informatique => Icons.computer_rounded,
+  TrainingCategory.anglais => Icons.translate_rounded,
+  TrainingCategory.bureautique => Icons.workspace_premium_rounded,
+  TrainingCategory.autre => Icons.school_rounded,
+};
 
 class _TrainingFormDialog extends StatefulWidget {
   const _TrainingFormDialog({this.training});
@@ -984,8 +988,9 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
   Widget build(BuildContext context) {
     final settings = context.watch<AppStore>().settings;
     return AppDialog(
-      title:
-          widget.training == null ? 'Nouvelle formation' : 'Modifier la formation',
+      title: widget.training == null
+          ? 'Nouvelle formation'
+          : 'Modifier la formation',
       subtitle: 'Session, formateur, dates et frais d’inscription.',
       maxWidth: 760,
       actions: [
@@ -1053,8 +1058,9 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
               ),
               TextField(
                 controller: _fee,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Frais d’inscription *',
                   prefixIcon: const Icon(Icons.payments_outlined, size: 19),
@@ -1258,8 +1264,9 @@ class _EnrollmentFormDialogState extends State<_EnrollmentFormDialog> {
               ),
               TextField(
                 controller: _fee,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Frais convenus',
                   prefixIcon: const Icon(Icons.payments_outlined, size: 19),

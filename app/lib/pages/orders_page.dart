@@ -52,17 +52,15 @@ class _OrdersPageState extends State<OrdersPage> {
         .where((order) => order.priority == OrderPriority.urgente)
         .length;
     final late = open
-        .where((order) =>
-            order.dueDate != null && daysUntil(order.dueDate) < 0)
+        .where((order) => order.dueDate != null && daysUntil(order.dueDate) < 0)
         .length;
-    final openValue =
-        open.fold<double>(0, (sum, order) => sum + order.total);
+    final openValue = open.fold<double>(0, (sum, order) => sum + order.total);
 
     String money(double value) => formatMoney(
-          value,
-          symbol: store.settings.currencySymbol,
-          decimals: store.settings.currency == 'USD' ? 2 : 0,
-        );
+      value,
+      symbol: store.settings.currencySymbol,
+      decimals: store.settings.currency == 'USD' ? 2 : 0,
+    );
 
     return AppPage(
       children: [
@@ -150,7 +148,8 @@ class _OrdersPageState extends State<OrdersPage> {
                       children: [
                         AppSearchField(
                           controller: _search,
-                          hint: 'Rechercher une commande, un client, un travail…',
+                          hint:
+                              'Rechercher une commande, un client, un travail…',
                           onChanged: (value) => setState(() => _query = value),
                         ),
                         const SizedBox(width: 12),
@@ -222,11 +221,7 @@ class _OrdersPageState extends State<OrdersPage> {
               onPressed: () => Navigator.of(dialogContext).pop(status),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.circle,
-                    size: 12,
-                    color: orderStatusColor(status),
-                  ),
+                  Icon(Icons.circle, size: 12, color: orderStatusColor(status)),
                   const SizedBox(width: 10),
                   Expanded(child: Text(status.label)),
                   if (status == order.status)
@@ -265,9 +260,11 @@ class _OrdersPageState extends State<OrdersPage> {
   Future<void> _printOrder(BuildContext context, Order order) async {
     final store = context.read<AppStore>();
     final payments = store.payments
-        .where((payment) =>
-            payment.sourceType == PaymentSource.commande &&
-            payment.sourceId == order.id)
+        .where(
+          (payment) =>
+              payment.sourceType == PaymentSource.commande &&
+              payment.sourceId == order.id,
+        )
         .toList();
     try {
       await PdfService.printOrder(
@@ -345,12 +342,15 @@ class _OrdersPageState extends State<OrdersPage> {
         child: Consumer<AppStore>(
           builder: (context, store, _) {
             final paid = store.paidFor(PaymentSource.commande, order.id);
-            final balance =
-                (order.total - paid).clamp(0, double.infinity).toDouble();
+            final balance = (order.total - paid)
+                .clamp(0, double.infinity)
+                .toDouble();
             final payments = store.payments
-                .where((payment) =>
-                    payment.sourceType == PaymentSource.commande &&
-                    payment.sourceId == order.id)
+                .where(
+                  (payment) =>
+                      payment.sourceType == PaymentSource.commande &&
+                      payment.sourceId == order.id,
+                )
                 .toList();
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -372,7 +372,8 @@ class _OrdersPageState extends State<OrdersPage> {
                       label: order.dueDate == null
                           ? 'Sans échéance'
                           : 'Livraison ${formatDate(order.dueDate)}',
-                      color: order.dueDate != null &&
+                      color:
+                          order.dueDate != null &&
                               daysUntil(order.dueDate) < 0 &&
                               order.isOpen
                           ? AppColors.rose
@@ -457,7 +458,9 @@ class _OrdersPageState extends State<OrdersPage> {
                             value: balance,
                             settings: store.settings,
                             bold: true,
-                            color: balance <= 0 ? AppColors.green : AppColors.rose,
+                            color: balance <= 0
+                                ? AppColors.green
+                                : AppColors.rose,
                           ),
                         ],
                       ),
@@ -481,10 +484,7 @@ class _OrdersPageState extends State<OrdersPage> {
                   ),
                   const SizedBox(height: 6),
                   for (final payment in payments)
-                    _PaymentLine(
-                      payment: payment,
-                      settings: store.settings,
-                    ),
+                    _PaymentLine(payment: payment, settings: store.settings),
                 ],
               ],
             );
@@ -577,7 +577,7 @@ class _OrderRow extends StatelessWidget {
                     order.lines.isEmpty
                         ? 'Aucune ligne'
                         : '${order.lines.first.description}'
-                            '${order.lines.length > 1 ? ' +${order.lines.length - 1} autre(s)' : ''}',
+                              '${order.lines.length > 1 ? ' +${order.lines.length - 1} autre(s)' : ''}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -779,8 +779,9 @@ class _DetailLine extends StatelessWidget {
               formatMoney(
                 unitPrice,
                 symbol: context.watch<AppStore>().settings.currencySymbol,
-                decimals:
-                    context.watch<AppStore>().settings.currency == 'USD' ? 2 : 0,
+                decimals: context.watch<AppStore>().settings.currency == 'USD'
+                    ? 2
+                    : 0,
               ),
               textAlign: TextAlign.right,
               style: theme.textTheme.bodySmall,
@@ -793,8 +794,9 @@ class _DetailLine extends StatelessWidget {
               formatMoney(
                 quantity * unitPrice,
                 symbol: context.watch<AppStore>().settings.currencySymbol,
-                decimals:
-                    context.watch<AppStore>().settings.currency == 'USD' ? 2 : 0,
+                decimals: context.watch<AppStore>().settings.currency == 'USD'
+                    ? 2
+                    : 0,
               ),
               textAlign: TextAlign.right,
               style: theme.textTheme.bodySmall?.copyWith(
@@ -833,8 +835,8 @@ class _TotalLine extends StatelessWidget {
             child: Text(
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           Text(
@@ -844,9 +846,9 @@ class _TotalLine extends StatelessWidget {
               decimals: settings.currency == 'USD' ? 2 : 0,
             ),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-                  color: color,
-                ),
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              color: color,
+            ),
           ),
         ],
       ),
@@ -903,9 +905,9 @@ class _OrderLineDraft {
     String description = '',
     String quantity = '1',
     String price = '',
-  })  : description = TextEditingController(text: description),
-        quantity = TextEditingController(text: quantity),
-        price = TextEditingController(text: price);
+  }) : description = TextEditingController(text: description),
+       quantity = TextEditingController(text: quantity),
+       price = TextEditingController(text: price);
 
   ServiceItem? service;
   TextEditingController description;
@@ -1115,7 +1117,9 @@ class _OrderFormDialogState extends State<_OrderFormDialog> {
         .toDouble();
 
     return AppDialog(
-      title: widget.order == null ? 'Nouvelle commande' : 'Modifier la commande',
+      title: widget.order == null
+          ? 'Nouvelle commande'
+          : 'Modifier la commande',
       subtitle: widget.order == null
           ? 'Sélectionnez les prestations, la priorité et l’échéance.'
           : 'Mise à jour de ${widget.order!.number}',
@@ -1232,8 +1236,9 @@ class _OrderFormDialogState extends State<_OrderFormDialog> {
               ),
               TextField(
                 controller: _discount,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Remise',
                   prefixIcon: const Icon(Icons.percent_rounded, size: 19),
@@ -1264,7 +1269,9 @@ class _OrderFormDialogState extends State<_OrderFormDialog> {
             _OrderLineEditor(
               key: ObjectKey(_lines[index]),
               draft: _lines[index],
-              services: store.sortedServices.where((item) => item.active).toList(),
+              services: store.sortedServices
+                  .where((item) => item.active)
+                  .toList(),
               onServiceChanged: (value) => _selectService(_lines[index], value),
               onChanged: () => setState(() {}),
               onRemove: _lines.length <= 1
@@ -1298,17 +1305,15 @@ class _OrderFormDialogState extends State<_OrderFormDialog> {
                     Text(
                       'Sous-total : ${formatMoney(_subtotal, symbol: settings.currencySymbol)}',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                          ),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     Text(
                       'Total : ${formatMoney(total, symbol: settings.currencySymbol)}',
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.primary,
-                          ),
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                      ),
                     ),
                     SecondaryMoney(total, compact: true),
                   ],
@@ -1357,13 +1362,14 @@ class _OrderLineEditor extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest
-            .withValues(alpha: 0.35),
+        color: Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(13),
         border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant.withValues(
-                alpha: 0.45,
-              ),
+          color: Theme.of(
+            context,
+          ).colorScheme.outlineVariant.withValues(alpha: 0.45),
         ),
       ),
       child: Column(
@@ -1436,8 +1442,9 @@ class _OrderLineEditor extends StatelessWidget {
                 flex: 2,
                 child: TextField(
                   controller: draft.price,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: InputDecoration(
                     labelText: 'Prix unit.',
                     isDense: true,
@@ -1463,16 +1470,15 @@ class _OrderLineEditor extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     Text(
                       'Total ligne',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            fontSize: 8.5,
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
+                        fontSize: 8.5,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),

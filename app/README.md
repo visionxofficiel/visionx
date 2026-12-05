@@ -46,7 +46,19 @@ Les comptes suivants sont créés automatiquement au premier lancement :
 | `secretariat` | Secrétaire permanent | `visionx` | `secretariat@visionx.app` |
 | `communication` | Porte-parole | `visionx` | `communication@visionx.app` |
 
-Tous les profils ont accès à tous les modules. Les différences de rôle servent à signer les actions dans le journal d’audit. Les mots de passe doivent être modifiés dans **Personnel** après la prise en main.
+Chaque rôle ne voit que les modules de son service. Le DG conserve la vue complète ; les autres profils accèdent à leur fiche personnel et au journal de leurs propres actions. Les mots de passe doivent être modifiés dans **Personnel** après la prise en main.
+
+| Rôle | Modules accessibles |
+|---|---|
+| Directeur Général | Tous les modules, toutes les données et tous les journaux |
+| Caissier | Tableau de bord, rapports, commandes, point de vente, catalogue, clients, caisse, factures, audit personnel, fiche personnel |
+| Chef des travaux | Tableau de bord, rapports, commandes, catalogue, projets, clients, factures, marketing, audit personnel, fiche personnel |
+| Secrétaire permanent | Tableau de bord, rapports, commandes, clients, formations, factures, audit personnel, fiche personnel |
+| Porte-parole | Tableau de bord, rapports, projets, clients, marketing, audit personnel, fiche personnel |
+| Formateur | Tableau de bord, formations, clients, audit personnel, fiche personnel |
+| Technicien | Tableau de bord, commandes, catalogue, audit personnel, fiche personnel |
+| Vendeur | Tableau de bord, rapports, point de vente, catalogue, clients, factures, audit personnel, fiche personnel |
+| Autre | Tableau de bord, audit personnel, fiche personnel |
 
 ## Modules
 
@@ -60,14 +72,15 @@ Tous les profils ont accès à tous les modules. Les différences de rôle serve
 - **Clients** : fiches clients, contacts, type, notes, activité et suppression protégée.
 - **Caisse & dépenses** : encaissements, moyens de paiement, dépenses justifiées, clôture journalière, écart de caisse et rapports PDF.
 - **Factures** : factures générées depuis chaque activité, suivi des soldes, génération groupée des factures manquantes, impression PDF et encaissement.
-- **Personnel** : comptes, rôles, activation/suspension, réinitialisation des mots de passe ; suppression impossible sur son propre compte.
-- **Journal d’audit** : qui a fait quoi et quand ; recherche, filtres par module/utilisateur/période, détail des entrées et export PDF.
+- **Marketing & communication** : comptes et pages sociales, publications planifiées, campagnes, moyens de communication et indicateurs de présence. Accès réservé au DG, au Chef des travaux et au Porte-parole.
+- **Personnel** : comptes, rôles, activation/suspension, réinitialisation des mots de passe ; le DG gère toute l’équipe, chaque personne peut modifier sa propre fiche. Suppression impossible sur son propre compte.
+- **Journal d’audit** : qui a fait quoi et quand ; recherche, filtres par module/utilisateur/période, détail des entrées et export PDF. Hors DG, seules les actions de la personne connectée sont visibles.
 - **Paramètres** : identité de l’entreprise, devise CDF/USD/EUR, taux de change, thème, démonstration, sauvegarde/restauration JSON, synchronisation Supabase et réinitialisations.
 
 ## Règles métier
 
 - **Traçabilité** : chaque création, modification, paiement, annulation ou suppression ajoute une entrée au journal avec l’utilisateur connecté, la date et le détail de l’action.
-- **Accès complet** : aucun module n’est verrouillé par rôle ; la responsabilité est assurée par l’identification des actions.
+- **Cloisonnement des accès** : chaque rôle ne voit que les modules de son service ; le DG voit tout. Les données métier restent partagées à l’intérieur d’un même service.
 - **Suppressions sensibles** : refusées si une activité (paiement, facture, vente, inscription, mouvement de stock) en dépend ; sinon confirmation obligatoire et motif enregistré.
 - **Paiements** : les montants libres ne sont autorisés que pour la source `Divers`. Pour une commande, une vente, une formation ou un projet, le montant est plafonné au solde restant.
 - **Factures** : une seule facture active par source, synchronisée avec les modifications de la commande et annulée avec elle.
@@ -123,12 +136,23 @@ flutter build web --release \
   --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxx
 ```
 
+## Identité visuelle
+
+Le logo officiel fourni par la Direction est décliné dans trois fichiers sous `assets/` :
+
+- `visionx-logo.png` : logo complet, fond nuit ;
+- `visionx-mark.png` : marque X seule, utilisée dans la connexion et la barre latérale ;
+- `visionx-wordmark.png` : signature et baseline.
+
+Les couleurs de l’interface reprennent la palette du logo : bleu électrique `#0060F0`, bleu profond `#0030A0`, cyan `#00A3FF` et fond nuit `#02050C`. Les icônes Android, iOS, macOS, Windows et Web sont générées à partir de la marque.
+
 ## Architecture
 
 ```text
 app/
 ├── lib/
 │   ├── core/
+│   │   ├── access.dart           # Matrice rôles → modules
 │   │   ├── formatters.dart       # Dates, nombres et devises
 │   │   ├── security.dart         # Hachage SHA-256 salé des mots de passe
 │   │   ├── supabase_config.dart  # URL, clé et mapping des emails cloud
@@ -139,7 +163,7 @@ app/
 │   │   └── seed_data.dart        # Comptes, catalogue, produits et formations
 │   ├── models/
 │   │   └── models.dart           # Modèles, enums et sérialisation JSON
-│   ├── pages/                    # 13 écrans métier
+│   ├── pages/                    # 14 écrans métier
 │   ├── services/
 │   │   └── pdf_service.dart      # Factures, reçus, bons et rapports PDF
 │   ├── widgets/
@@ -149,7 +173,7 @@ app/
 │   │   └── payment_dialog.dart   # Encaissement et reçu
 │   └── main.dart
 ├── test/
-│   └── app_store_test.dart       # 13 tests métier
+│   └── app_store_test.dart       # 17 tests métier
 ├── android/ ios/ linux/ macos/ web/ windows/
 └── pubspec.yaml
 ```
@@ -162,7 +186,7 @@ La persistance locale utilise `shared_preferences`. Les PDF sont générés en m
 flutter test
 ```
 
-Les 13 tests couvrent l’authentification, le journal d’audit, les commandes et paiements, la limitation des montants, les factures, le stock et les ventes, les annulations, la clôture de caisse, la sauvegarde/restauration, la démonstration et la réinitialisation.
+Les 17 tests couvrent l’authentification, le journal d’audit, le cloisonnement des modules par rôle, la fiche personnel, le marketing, les commandes et paiements, la limitation des montants, les factures, le stock et les ventes, les annulations, la clôture de caisse, la sauvegarde/restauration, la démonstration et la réinitialisation.
 
 ## Sauvegarde
 

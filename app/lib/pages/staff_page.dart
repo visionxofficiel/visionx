@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/access.dart';
 import '../core/formatters.dart';
 import '../core/theme.dart';
 import '../data/app_store.dart';
@@ -29,7 +30,7 @@ class _StaffPageState extends State<StaffPage> {
 
   List<AppUser> _filtered(AppStore store) {
     final query = _query.trim().toLowerCase();
-    final users = [...store.users]
+    final users = [...store.visibleUsers]
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return users.where((user) {
       if (_role != null && user.role != _role) return false;
@@ -46,23 +47,26 @@ class _StaffPageState extends State<StaffPage> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<AppStore>();
+    final isAdmin = store.isAdmin;
     final users = _filtered(store);
-    final active = store.users.where((user) => user.active).length;
-    final inactive = store.users.length - active;
-    final roles = store.users.map((user) => user.role).toSet().length;
+    final active = store.visibleUsers.where((user) => user.active).length;
+    final inactive = store.visibleUsers.length - active;
+    final roles = store.visibleUsers.map((user) => user.role).toSet().length;
 
     return AppPage(
       children: [
         PageHeader(
-          title: 'Personnel',
-          subtitle:
-              'Toute l’équipe accède aux modules ; chaque action reste nominative dans le journal.',
+          title: isAdmin ? 'Personnel' : 'Ma fiche personnel',
+          subtitle: isAdmin
+              ? 'Gérez les comptes de l’équipe et leurs périmètres de service.'
+              : 'Votre profil, vos accès et votre mot de passe. Les actions restent nominatives dans le journal.',
           actions: [
-            FilledButton.icon(
-              onPressed: () => _openForm(context),
-              icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-              label: const Text('Nouvel utilisateur'),
-            ),
+            if (isAdmin)
+              FilledButton.icon(
+                onPressed: () => _openForm(context),
+                icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                label: const Text('Nouvel utilisateur'),
+              ),
           ],
         ),
         const SizedBox(height: 18),
@@ -71,7 +75,7 @@ class _StaffPageState extends State<StaffPage> {
           children: [
             StatCard(
               label: 'Comptes',
-              value: '${store.users.length}',
+              value: '${store.visibleUsers.length}',
               icon: Icons.badge_rounded,
               color: AppColors.primary,
               caption: '$roles rôle(s) représenté(s)',
@@ -105,63 +109,86 @@ class _StaffPageState extends State<StaffPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               InfoBanner(
-                message:
-                    'Tous les profils disposent des mêmes accès fonctionnels. La traçabilité est assurée par le journal d’audit : chaque création, modification, encaissement ou suppression est enregistrée avec son auteur.',
+                message: isAdmin
+                    ? 'Chaque profil ne voit que les modules de son service. Le DG voit tout, et chaque action reste nominative dans le journal d’audit.'
+                    : 'Votre fiche et vos actions sont visibles par vous seul. Le DG conserve une vue d’ensemble pour le pilotage et l’audit.',
                 icon: Icons.shield_outlined,
                 color: AppColors.primary,
               ),
-              const SizedBox(height: 14),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  return Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      AppSearchField(
-                        controller: _search,
-                        width: constraints.maxWidth >= 760
-                            ? 320
-                            : constraints.maxWidth,
-                        hint: 'Rechercher un nom, un identifiant…',
-                        onChanged: (value) => setState(() => _query = value),
+              if (!isAdmin && store.currentUser != null) ...[
+                const SizedBox(height: 16),
+                SectionTitle(
+                  title: 'Mes accès',
+                  subtitle: store.currentUser!.role.accessSummary,
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final module in store.currentUser!.role.modules)
+                      StatusChip(
+                        label: module.label,
+                        color: module == AppModule.settings
+                            ? AppColors.slate
+                            : AppColors.primary,
+                        dense: true,
                       ),
-                      SizedBox(
-                        width: 220,
-                        child: AppDropdown<UserRole?>(
-                          label: 'Rôle',
-                          icon: Icons.work_outline_rounded,
-                          value: _role,
-                          items: [
-                            const DropdownMenuItem<UserRole?>(
-                              value: null,
-                              child: Text('Tous les rôles'),
-                            ),
-                            for (final role in UserRole.values)
-                              DropdownMenuItem<UserRole?>(
-                                value: role,
-                                child: Text(role.label),
-                              ),
-                          ],
-                          onChanged: (value) => setState(() => _role = value),
+                  ],
+                ),
+              ],
+              if (isAdmin) ...[
+                const SizedBox(height: 14),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    return Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        AppSearchField(
+                          controller: _search,
+                          width: constraints.maxWidth >= 760
+                              ? 320
+                              : constraints.maxWidth,
+                          hint: 'Rechercher un nom, un identifiant…',
+                          onChanged: (value) => setState(() => _query = value),
                         ),
-                      ),
-                      for (var index = 0; index < 3; index++)
-                        ChoiceChip(
-                          label: Text(
-                            switch (index) {
+                        SizedBox(
+                          width: 220,
+                          child: AppDropdown<UserRole?>(
+                            label: 'Rôle',
+                            icon: Icons.work_outline_rounded,
+                            value: _role,
+                            items: [
+                              const DropdownMenuItem<UserRole?>(
+                                value: null,
+                                child: Text('Tous les rôles'),
+                              ),
+                              for (final role in UserRole.values)
+                                DropdownMenuItem<UserRole?>(
+                                  value: role,
+                                  child: Text(role.label),
+                                ),
+                            ],
+                            onChanged: (value) => setState(() => _role = value),
+                          ),
+                        ),
+                        for (var index = 0; index < 3; index++)
+                          ChoiceChip(
+                            label: Text(switch (index) {
                               0 => 'Tous',
                               1 => 'Actifs',
                               _ => 'Suspendus',
-                            },
+                            }),
+                            selected: _status == index,
+                            onSelected: (_) => setState(() => _status = index),
                           ),
-                          selected: _status == index,
-                          onSelected: (_) => setState(() => _status = index),
-                        ),
-                    ],
-                  );
-                },
-              ),
+                      ],
+                    );
+                  },
+                ),
+              ],
               const SizedBox(height: 16),
               if (users.isEmpty)
                 const EmptyState(
@@ -175,10 +202,11 @@ class _StaffPageState extends State<StaffPage> {
                   _UserRow(
                     user: user,
                     isMe: store.currentUser?.id == user.id,
+                    canManage: isAdmin,
                     onEdit: () => _openForm(context, user: user),
                     onPassword: () => _resetPassword(context, user),
-                    onToggle: () => _toggle(context, user),
-                    onDelete: () => _delete(context, user),
+                    onToggle: isAdmin ? () => _toggle(context, user) : null,
+                    onDelete: isAdmin ? () => _delete(context, user) : null,
                   ),
             ],
           ),
@@ -200,7 +228,7 @@ class _StaffPageState extends State<StaffPage> {
                   for (final role in UserRole.values)
                     _RoleTile(
                       role: role,
-                      count: store.users
+                      count: store.visibleUsers
                           .where((user) => user.role == role && user.active)
                           .length,
                     ),
@@ -273,18 +301,20 @@ class _UserRow extends StatelessWidget {
   const _UserRow({
     required this.user,
     required this.isMe,
+    required this.canManage,
     required this.onEdit,
     required this.onPassword,
-    required this.onToggle,
-    required this.onDelete,
+    this.onToggle,
+    this.onDelete,
   });
 
   final AppUser user;
   final bool isMe;
+  final bool canManage;
   final VoidCallback onEdit;
   final VoidCallback onPassword;
-  final VoidCallback onToggle;
-  final VoidCallback onDelete;
+  final VoidCallback? onToggle;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -358,9 +388,9 @@ class _UserRow extends StatelessWidget {
                 case 'password':
                   onPassword();
                 case 'toggle':
-                  onToggle();
+                  onToggle?.call();
                 case 'delete':
-                  onDelete();
+                  onDelete?.call();
               }
             },
             itemBuilder: (context) => [
@@ -382,39 +412,42 @@ class _UserRow extends StatelessWidget {
                   title: Text('Réinitialiser le mot de passe'),
                 ),
               ),
-              PopupMenuItem(
-                value: 'toggle',
-                child: ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    user.active
-                        ? Icons.pause_circle_outline_rounded
-                        : Icons.play_circle_outline_rounded,
-                    size: 18,
-                  ),
-                  title: Text(
-                    user.active ? 'Suspendre l’accès' : 'Réactiver l’accès',
-                  ),
-                ),
-              ),
-              const PopupMenuDivider(),
-              const PopupMenuItem(
-                value: 'delete',
-                child: ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    Icons.delete_outline_rounded,
-                    size: 18,
-                    color: AppColors.rose,
-                  ),
-                  title: Text(
-                    'Supprimer',
-                    style: TextStyle(color: AppColors.rose),
+              if (canManage && onToggle != null)
+                PopupMenuItem(
+                  value: 'toggle',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      user.active
+                          ? Icons.pause_circle_outline_rounded
+                          : Icons.play_circle_outline_rounded,
+                      size: 18,
+                    ),
+                    title: Text(
+                      user.active ? 'Suspendre l’accès' : 'Réactiver l’accès',
+                    ),
                   ),
                 ),
-              ),
+              if (canManage && onDelete != null) ...[
+                const PopupMenuDivider(),
+                const PopupMenuItem(
+                  value: 'delete',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: AppColors.rose,
+                    ),
+                    title: Text(
+                      'Supprimer',
+                      style: TextStyle(color: AppColors.rose),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ],
@@ -451,16 +484,16 @@ class _RoleTile extends StatelessWidget {
                   role.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 Text(
                   '$count actif(s)',
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 9,
-                      ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 9,
+                  ),
                 ),
               ],
             ),
@@ -472,28 +505,28 @@ class _RoleTile extends StatelessWidget {
 }
 
 Color _roleColor(UserRole role) => switch (role) {
-      UserRole.dg => AppColors.primary,
-      UserRole.caissier => AppColors.green,
-      UserRole.chefTravaux => AppColors.violet,
-      UserRole.secretaire => AppColors.teal,
-      UserRole.porteParole => AppColors.amber,
-      UserRole.formateur => AppColors.cyan,
-      UserRole.technicien => AppColors.blue,
-      UserRole.vendeur => AppColors.rose,
-      UserRole.autre => AppColors.slate,
-    };
+  UserRole.dg => AppColors.primary,
+  UserRole.caissier => AppColors.green,
+  UserRole.chefTravaux => AppColors.violet,
+  UserRole.secretaire => AppColors.teal,
+  UserRole.porteParole => AppColors.amber,
+  UserRole.formateur => AppColors.cyan,
+  UserRole.technicien => AppColors.blue,
+  UserRole.vendeur => AppColors.rose,
+  UserRole.autre => AppColors.slate,
+};
 
 IconData _roleIcon(UserRole role) => switch (role) {
-      UserRole.dg => Icons.workspace_premium_rounded,
-      UserRole.caissier => Icons.point_of_sale_rounded,
-      UserRole.chefTravaux => Icons.engineering_rounded,
-      UserRole.secretaire => Icons.description_rounded,
-      UserRole.porteParole => Icons.campaign_rounded,
-      UserRole.formateur => Icons.school_rounded,
-      UserRole.technicien => Icons.build_rounded,
-      UserRole.vendeur => Icons.storefront_rounded,
-      UserRole.autre => Icons.person_rounded,
-    };
+  UserRole.dg => Icons.workspace_premium_rounded,
+  UserRole.caissier => Icons.point_of_sale_rounded,
+  UserRole.chefTravaux => Icons.engineering_rounded,
+  UserRole.secretaire => Icons.description_rounded,
+  UserRole.porteParole => Icons.campaign_rounded,
+  UserRole.formateur => Icons.school_rounded,
+  UserRole.technicien => Icons.build_rounded,
+  UserRole.vendeur => Icons.storefront_rounded,
+  UserRole.autre => Icons.person_rounded,
+};
 
 class _UserFormDialog extends StatefulWidget {
   const _UserFormDialog({this.user});
@@ -542,8 +575,9 @@ class _UserFormDialogState extends State<_UserFormDialog> {
       return;
     }
     if (widget.user == null && _password.text.trim().length < 4) {
-      setState(() =>
-          _error = 'Le mot de passe doit contenir au moins 4 caractères.');
+      setState(
+        () => _error = 'Le mot de passe doit contenir au moins 4 caractères.',
+      );
       return;
     }
     try {
@@ -577,10 +611,16 @@ class _UserFormDialogState extends State<_UserFormDialog> {
   @override
   Widget build(BuildContext context) {
     final isNew = widget.user == null;
+    final isAdmin = context.watch<AppStore>().isAdmin;
     return AppDialog(
-      title: isNew ? 'Nouvel utilisateur' : 'Modifier l’utilisateur',
-      subtitle:
-          'Les identifiants servent uniquement à signer les actions dans le journal.',
+      title: isNew
+          ? 'Nouvel utilisateur'
+          : isAdmin
+          ? 'Modifier l’utilisateur'
+          : 'Ma fiche personnel',
+      subtitle: isAdmin
+          ? 'Le rôle détermine les modules et services accessibles.'
+          : 'Vous pouvez modifier vos informations et votre mot de passe. Le rôle est géré par la Direction.',
       maxWidth: 680,
       actions: [
         TextButton(
@@ -615,18 +655,25 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                   prefixIcon: Icon(Icons.alternate_email_rounded, size: 19),
                 ),
               ),
-              AppDropdown<UserRole>(
-                label: 'Rôle',
-                icon: Icons.work_outline_rounded,
-                value: _role,
-                items: [
-                  for (final role in UserRole.values)
-                    DropdownMenuItem(value: role, child: Text(role.label)),
-                ],
-                onChanged: (value) {
-                  if (value != null) setState(() => _role = value);
-                },
-              ),
+              if (isAdmin)
+                AppDropdown<UserRole>(
+                  label: 'Rôle',
+                  icon: Icons.work_outline_rounded,
+                  value: _role,
+                  items: [
+                    for (final role in UserRole.values)
+                      DropdownMenuItem(value: role, child: Text(role.label)),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setState(() => _role = value);
+                  },
+                )
+              else
+                LabelValue(
+                  label: 'Rôle',
+                  value: _role.label,
+                  icon: Icons.work_outline_rounded,
+                ),
               TextField(
                 controller: _phone,
                 keyboardType: TextInputType.phone,
@@ -661,7 +708,7 @@ class _UserFormDialogState extends State<_UserFormDialog> {
               ),
             ],
           ),
-          if (!isNew) ...[
+          if (!isNew && isAdmin) ...[
             const SizedBox(height: 6),
             SwitchListTile(
               value: _active,
@@ -710,8 +757,9 @@ class _PasswordDialogState extends State<_PasswordDialog> {
 
   void _save() {
     if (_password.text.trim().length < 4) {
-      setState(() =>
-          _error = 'Le mot de passe doit contenir au moins 4 caractères.');
+      setState(
+        () => _error = 'Le mot de passe doit contenir au moins 4 caractères.',
+      );
       return;
     }
     if (_password.text != _confirm.text) {
@@ -719,9 +767,10 @@ class _PasswordDialogState extends State<_PasswordDialog> {
       return;
     }
     try {
-      context
-          .read<AppStore>()
-          .updateUser(widget.user, newPassword: _password.text);
+      context.read<AppStore>().updateUser(
+        widget.user,
+        newPassword: _password.text,
+      );
       Navigator.of(context).pop(true);
     } on StateError catch (error) {
       setState(() => _error = error.message);

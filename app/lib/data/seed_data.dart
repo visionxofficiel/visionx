@@ -289,8 +289,16 @@ Map<String, dynamic> buildSeedData() {
       level: 'A1 — A2',
       trainer: 'À désigner',
       schedule: 'Lundi & mercredi • 17h00 — 19h00',
-      startDate: DateTime(now.year, now.month, now.day).add(const Duration(days: 7)),
-      endDate: DateTime(now.year, now.month, now.day).add(const Duration(days: 63)),
+      startDate: DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(const Duration(days: 7)),
+      endDate: DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(const Duration(days: 63)),
       fee: 60000,
       capacity: 20,
       description:
@@ -303,8 +311,16 @@ Map<String, dynamic> buildSeedData() {
       level: 'B1',
       trainer: 'À désigner',
       schedule: 'Mardi & jeudi • 17h30 — 19h30',
-      startDate: DateTime(now.year, now.month, now.day).add(const Duration(days: 14)),
-      endDate: DateTime(now.year, now.month, now.day).add(const Duration(days: 84)),
+      startDate: DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(const Duration(days: 14)),
+      endDate: DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(const Duration(days: 84)),
       fee: 75000,
       capacity: 16,
       description:
@@ -317,8 +333,16 @@ Map<String, dynamic> buildSeedData() {
       level: 'Débutant',
       trainer: 'À désigner',
       schedule: 'Samedi • 09h00 — 13h00',
-      startDate: DateTime(now.year, now.month, now.day).add(const Duration(days: 5)),
-      endDate: DateTime(now.year, now.month, now.day).add(const Duration(days: 47)),
+      startDate: DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(const Duration(days: 5)),
+      endDate: DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(const Duration(days: 47)),
       fee: 80000,
       capacity: 20,
       description:
@@ -331,8 +355,16 @@ Map<String, dynamic> buildSeedData() {
       level: 'Intermédiaire',
       trainer: 'À désigner',
       schedule: 'Lundi, mercredi & vendredi • 18h00 — 20h00',
-      startDate: DateTime(now.year, now.month, now.day).add(const Duration(days: 21)),
-      endDate: DateTime(now.year, now.month, now.day).add(const Duration(days: 105)),
+      startDate: DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(const Duration(days: 21)),
+      endDate: DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(const Duration(days: 105)),
       fee: 150000,
       capacity: 12,
       description:
@@ -345,12 +377,116 @@ Map<String, dynamic> buildSeedData() {
       level: 'Débutant',
       trainer: 'À désigner',
       schedule: 'Samedi • 14h00 — 17h00',
-      startDate: DateTime(now.year, now.month, now.day).add(const Duration(days: 10)),
-      endDate: DateTime(now.year, now.month, now.day).add(const Duration(days: 66)),
+      startDate: DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(const Duration(days: 10)),
+      endDate: DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(const Duration(days: 66)),
       fee: 120000,
       capacity: 12,
       description:
           'Montage, diagnostic, entretien préventif et réparation des ordinateurs.',
+    ),
+  ];
+
+  final socialAccounts = <SocialAccount>[
+    SocialAccount(
+      id: 'social-facebook',
+      platform: SocialPlatform.facebook,
+      accountName: 'VisionX Officiel',
+      pageName: 'VisionX — Imprimerie & numérique',
+      url: 'https://www.facebook.com/visionxofficiel',
+      manager: 'Porte-parole',
+      notes: 'Page officielle : actualités, réalisations et offres.',
+      createdAt: now,
+      updatedAt: now,
+    ),
+    SocialAccount(
+      id: 'social-instagram',
+      platform: SocialPlatform.instagram,
+      accountName: '@visionxofficiel',
+      pageName: 'VisionX',
+      url: 'https://www.instagram.com/visionxofficiel',
+      manager: 'Porte-parole',
+      notes: 'Visuels, coulisses et portfolios.',
+      createdAt: now,
+      updatedAt: now,
+    ),
+    SocialAccount(
+      id: 'social-linkedin',
+      platform: SocialPlatform.linkedin,
+      accountName: 'VisionX RDC',
+      pageName: 'VisionX — Solutions digitales',
+      url: 'https://www.linkedin.com/company/visionx',
+      manager: 'Porte-parole',
+      notes: 'Projets, partenariats et recrutements.',
+      createdAt: now,
+      updatedAt: now,
+    ),
+    SocialAccount(
+      id: 'social-whatsapp',
+      platform: SocialPlatform.whatsapp,
+      accountName: 'VisionX Business',
+      pageName: 'Service client',
+      url: 'https://wa.me/243993826186',
+      manager: 'Secrétaire permanent',
+      notes: 'Canal de contact et suivi des commandes.',
+      createdAt: now,
+      updatedAt: now,
+    ),
+  ];
+
+  final communicationChannels = <CommunicationChannel>[
+    CommunicationChannel(
+      id: 'channel-telephone',
+      name: 'Ligne principale',
+      type: CommunicationChannelType.telephone,
+      value: '+243 993 826 186',
+      responsible: 'Secrétaire permanent',
+      createdAt: now,
+      updatedAt: now,
+    ),
+    CommunicationChannel(
+      id: 'channel-email',
+      name: 'Boîte e-mail officielle',
+      type: CommunicationChannelType.email,
+      value: 'VisionXOffilciel1@gmail.com',
+      responsible: 'Secrétaire permanent',
+      createdAt: now,
+      updatedAt: now,
+    ),
+    CommunicationChannel(
+      id: 'channel-whatsapp',
+      name: 'WhatsApp Business',
+      type: CommunicationChannelType.whatsapp,
+      value: '+243 993 826 186',
+      responsible: 'Porte-parole',
+      notes: 'Réponses du lundi au samedi, 8h — 18h.',
+      createdAt: now,
+      updatedAt: now,
+    ),
+    CommunicationChannel(
+      id: 'channel-site',
+      name: 'Site web VisionX',
+      type: CommunicationChannelType.siteWeb,
+      value: 'https://visionxofficiel.github.io/visionx/',
+      responsible: 'Porte-parole',
+      createdAt: now,
+      updatedAt: now,
+    ),
+    CommunicationChannel(
+      id: 'channel-social',
+      name: 'Réseaux sociaux',
+      type: CommunicationChannelType.reseauxSociaux,
+      value: 'Facebook • Instagram • LinkedIn',
+      responsible: 'Porte-parole',
+      createdAt: now,
+      updatedAt: now,
     ),
   ];
 
@@ -371,6 +507,12 @@ Map<String, dynamic> buildSeedData() {
     'invoices': <dynamic>[],
     'closures': <dynamic>[],
     'audits': <dynamic>[],
+    'socialAccounts': socialAccounts.map((item) => item.toJson()).toList(),
+    'socialPosts': <dynamic>[],
+    'campaigns': <dynamic>[],
+    'communicationChannels': communicationChannels
+        .map((item) => item.toJson())
+        .toList(),
     'settings': AppSettings.defaults().toJson(),
   };
 }

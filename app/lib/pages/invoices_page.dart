@@ -63,7 +63,9 @@ class _InvoicesPageState extends State<InvoicesPage> {
   Widget build(BuildContext context) {
     final store = context.watch<AppStore>();
     final invoices = _filtered(store);
-    final active = store.invoices.where((invoice) => !invoice.cancelled).toList();
+    final active = store.invoices
+        .where((invoice) => !invoice.cancelled)
+        .toList();
     final total = active.fold<double>(0, (sum, invoice) => sum + invoice.total);
     final paid = active.fold<double>(
       0,
@@ -75,10 +77,10 @@ class _InvoicesPageState extends State<InvoicesPage> {
     );
 
     String money(double value) => formatMoney(
-          value,
-          symbol: store.settings.currencySymbol,
-          decimals: store.settings.currency == 'USD' ? 2 : 0,
-        );
+      value,
+      symbol: store.settings.currencySymbol,
+      decimals: store.settings.currency == 'USD' ? 2 : 0,
+    );
 
     return AppPage(
       children: [
@@ -138,7 +140,9 @@ class _InvoicesPageState extends State<InvoicesPage> {
                   final filters = <Widget>[
                     AppSearchField(
                       controller: _search,
-                      width: constraints.maxWidth >= 760 ? 320 : double.infinity,
+                      width: constraints.maxWidth >= 760
+                          ? 320
+                          : double.infinity,
                       hint: 'Rechercher une facture, un client…',
                       onChanged: (value) => setState(() => _query = value),
                     ),
@@ -278,9 +282,11 @@ class _InvoicesPageState extends State<InvoicesPage> {
         invoice: invoice,
         settings: store.settings,
         payments: store.payments
-            .where((payment) =>
-                payment.sourceType == invoice.sourceType &&
-                payment.sourceId == invoice.sourceId)
+            .where(
+              (payment) =>
+                  payment.sourceType == invoice.sourceType &&
+                  payment.sourceId == invoice.sourceId,
+            )
             .toList(),
       );
     } catch (error) {
@@ -353,24 +359,26 @@ class _InvoicesPageState extends State<InvoicesPage> {
             final paid = store.invoicePaidAmount(invoice);
             final balance = store.invoiceBalance(invoice);
             final payments = store.payments
-                .where((payment) =>
-                    payment.sourceType == invoice.sourceType &&
-                    payment.sourceId == invoice.sourceId)
+                .where(
+                  (payment) =>
+                      payment.sourceType == invoice.sourceType &&
+                      payment.sourceId == invoice.sourceId,
+                )
                 .toList();
             final status = invoice.cancelled
                 ? 'Annulée'
                 : balance <= 0
-                    ? 'Payée'
-                    : paid > 0
-                        ? 'Partiellement payée'
-                        : 'À payer';
+                ? 'Payée'
+                : paid > 0
+                ? 'Partiellement payée'
+                : 'À payer';
             final color = invoice.cancelled
                 ? AppColors.rose
                 : balance <= 0
-                    ? AppColors.green
-                    : paid > 0
-                        ? AppColors.amber
-                        : AppColors.primary;
+                ? AppColors.green
+                : paid > 0
+                ? AppColors.amber
+                : AppColors.primary;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -462,8 +470,9 @@ class _InvoicesPageState extends State<InvoicesPage> {
                             value: balance,
                             settings: store.settings,
                             bold: true,
-                            color:
-                                balance <= 0 ? AppColors.green : AppColors.rose,
+                            color: balance <= 0
+                                ? AppColors.green
+                                : AppColors.rose,
                           ),
                         ],
                       ),
@@ -486,10 +495,7 @@ class _InvoicesPageState extends State<InvoicesPage> {
                     subtitle: 'Encaissements liés à cette facture',
                   ),
                   for (final payment in payments)
-                    _PaymentLine(
-                      payment: payment,
-                      settings: store.settings,
-                    ),
+                    _PaymentLine(payment: payment, settings: store.settings),
                 ],
               ],
             );
@@ -524,10 +530,10 @@ class _InvoiceRow extends StatelessWidget {
     final color = invoice.cancelled
         ? AppColors.rose
         : balance <= 0
-            ? AppColors.green
-            : paid > 0
-                ? AppColors.amber
-                : AppColors.primary;
+        ? AppColors.green
+        : paid > 0
+        ? AppColors.amber
+        : AppColors.primary;
     return InkWell(
       borderRadius: BorderRadius.circular(13),
       onTap: onDetails,
@@ -542,11 +548,7 @@ class _InvoiceRow extends StatelessWidget {
                 color: color.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(
-                Icons.receipt_long_rounded,
-                size: 19,
-                color: color,
-              ),
+              child: Icon(Icons.receipt_long_rounded, size: 19, color: color),
             ),
             const SizedBox(width: 11),
             Expanded(
@@ -665,10 +667,7 @@ class _InvoiceLineRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              line.description,
-              style: theme.textTheme.bodySmall,
-            ),
+            child: Text(line.description, style: theme.textTheme.bodySmall),
           ),
           Text(
             '× ${line.quantity}',
@@ -722,8 +721,8 @@ class _TotalLine extends StatelessWidget {
             child: Text(
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           Text(
@@ -733,9 +732,9 @@ class _TotalLine extends StatelessWidget {
               decimals: settings.currency == 'USD' ? 2 : 0,
             ),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-                  color: color,
-                ),
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              color: color,
+            ),
           ),
         ],
       ),
