@@ -102,20 +102,10 @@ jobs:
           retention-days: 30
 
   web:
-    name: Site & application Web (GitHub Pages)
+    name: Site & application Web
     needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    concurrency:
-      group: pages
-      cancel-in-progress: true
 
     steps:
       - name: Récupérer le dépôt
@@ -159,6 +149,22 @@ jobs:
         with:
           path: _site
 
+  pages:
+    name: Déploiement GitHub Pages
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+
+    steps:
       - name: Déployer sur GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
