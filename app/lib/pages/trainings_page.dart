@@ -9,6 +9,8 @@ import '../services/pdf_service.dart';
 import '../widgets/common.dart';
 import '../widgets/forms.dart';
 import '../widgets/payment_dialog.dart';
+import '../widgets/training_dialogs.dart';
+import 'training_registry_page.dart';
 
 class TrainingsPage extends StatefulWidget {
   const TrainingsPage({super.key});
@@ -64,6 +66,15 @@ class _TrainingsPageState extends State<TrainingsPage> {
           subtitle:
               'Informatique, langues, bureautique et web : gérez les sessions, les apprenants et les frais.',
           actions: [
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const TrainingRegistryPage(),
+                ),
+              ),
+              icon: const Icon(Icons.workspace_premium_outlined, size: 18),
+              label: const Text('Inscriptions & brevets'),
+            ),
             FilledButton.icon(
               onPressed: () => _openTrainingForm(context),
               icon: const Icon(Icons.school_rounded, size: 18),
@@ -583,6 +594,8 @@ class _EnrollmentsDialog extends StatelessWidget {
                     onEdit: () => _editEnrollment(context, enrollment),
                     onPay: () => _pay(context, enrollment),
                     onPdf: () => _print(context, enrollment),
+                    onEvaluation: () => _evaluate(context, enrollment),
+                    onCertificate: () => _printCertificate(context, enrollment),
                     onDelete: () => _delete(context, enrollment),
                   ),
             ],
@@ -595,7 +608,7 @@ class _EnrollmentsDialog extends StatelessWidget {
   Future<void> _addEnrollment(BuildContext context) async {
     final saved = await showDialog<bool>(
       context: context,
-      builder: (_) => _EnrollmentFormDialog(training: training),
+      builder: (_) => EnrollmentFormDialog(training: training),
     );
     if (!context.mounted || saved != true) return;
     showAppSnack(context, 'Apprenant inscrit.');
@@ -608,7 +621,7 @@ class _EnrollmentsDialog extends StatelessWidget {
     final saved = await showDialog<bool>(
       context: context,
       builder: (_) =>
-          _EnrollmentFormDialog(training: training, enrollment: enrollment),
+          EnrollmentFormDialog(training: training, enrollment: enrollment),
     );
     if (!context.mounted || saved != true) return;
     showAppSnack(context, 'Inscription mise à jour.');
@@ -656,6 +669,56 @@ class _EnrollmentsDialog extends StatelessWidget {
     }
   }
 
+  Future<void> _evaluate(BuildContext context, Enrollment enrollment) async {
+    final store = context.read<AppStore>();
+    final hadCertificate = enrollment.certificate != null;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => EnrollmentEvaluationDialog(enrollment: enrollment),
+    );
+    if (!context.mounted || saved != true) return;
+    final updated = store.enrollmentById(enrollment.id);
+    final issued = !hadCertificate && updated?.certificate != null;
+    showAppSnack(
+      context,
+      issued
+          ? 'Brevet ${updated!.certificate!.number} délivré.'
+          : 'Évaluation enregistrée.',
+    );
+  }
+
+  Future<void> _printCertificate(
+    BuildContext context,
+    Enrollment enrollment,
+  ) async {
+    final store = context.read<AppStore>();
+    final current = store.enrollmentById(enrollment.id) ?? enrollment;
+    final certificate = current.certificate;
+    final training = store.trainingById(current.trainingId);
+    if (certificate == null || training == null) {
+      if (context.mounted) {
+        showAppSnack(
+          context,
+          'Aucun brevet délivré pour cet apprenant.',
+          error: true,
+        );
+      }
+      return;
+    }
+    try {
+      await PdfService.printCertificate(
+        enrollment: current,
+        training: training,
+        certificate: certificate,
+        settings: store.settings,
+      );
+    } catch (error) {
+      if (context.mounted) {
+        showAppSnack(context, 'PDF impossible : $error', error: true);
+      }
+    }
+  }
+
   Future<void> _delete(BuildContext context, Enrollment enrollment) async {
     final confirmed = await showConfirmDialog(
       context,
@@ -685,6 +748,8 @@ class _EnrollmentRow extends StatelessWidget {
     required this.onEdit,
     required this.onPay,
     required this.onPdf,
+    required this.onEvaluation,
+    required this.onCertificate,
     required this.onDelete,
   });
 
@@ -693,6 +758,8 @@ class _EnrollmentRow extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onPay;
   final VoidCallback onPdf;
+  final VoidCallback onEvaluation;
+  final VoidCallback onCertificate;
   final VoidCallback onDelete;
 
   @override
@@ -702,6 +769,15 @@ class _EnrollmentRow extends StatelessWidget {
     final settings = store.settings;
     final paid = store.paidFor(PaymentSource.formation, enrollment.id);
     final balance = (enrollment.fee - paid).clamp(0, double.infinity);
+    final certificate = enrollment.certificate;
+    final score = enrollment.score;
+    final progressLine = certificate != null
+        ? (certificate.revoked
+              ? 'Brevet ${certificate.number} révoqué'
+              : 'Brevet ${certificate.number} • ${certificate.mention}')
+        : score != null
+        ? 'Note ${score.toStringAsFixed(2)}/20 • présence ${enrollment.attendancePercent} %'
+        : null;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
@@ -722,9 +798,8 @@ class _EnrollmentRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${formatDate(enrollment.enrolledAt)}'
-                  '${enrollment.phone.trim().isEmpty ? '' : ' • ${enrollment.phone}'}'
-                  '${enrollment.note.trim().isEmpty ? '' : ' • ${enrollment.note}'}',
+                  '${enrollment.displayRegistrationNumber} • ${formatDate(enrollment.enrolledAt)}'
+                  '${enrollment.phone.trim().isEmpty ? '' : ' • ${enrollment.phone}'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(
@@ -732,6 +807,21 @@ class _EnrollmentRow extends StatelessWidget {
                     fontSize: 9.5,
                   ),
                 ),
+                if (progressLine != null)
+                  Text(
+                    progressLine,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: certificate != null
+                          ? (certificate.revoked
+                                ? AppColors.rose
+                                : AppColors.green)
+                          : theme.colorScheme.onSurfaceVariant,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -771,12 +861,16 @@ class _EnrollmentRow extends StatelessWidget {
                   onPay();
                 case 'pdf':
                   onPdf();
+                case 'evaluate':
+                  onEvaluation();
+                case 'certificate':
+                  onCertificate();
                 case 'delete':
                   onDelete();
               }
             },
-            itemBuilder: (context) => const [
-              PopupMenuItem(
+            itemBuilder: (context) => [
+              const PopupMenuItem(
                 value: 'edit',
                 child: ListTile(
                   dense: true,
@@ -785,7 +879,7 @@ class _EnrollmentRow extends StatelessWidget {
                   title: Text('Modifier'),
                 ),
               ),
-              PopupMenuItem(
+              const PopupMenuItem(
                 value: 'pay',
                 child: ListTile(
                   dense: true,
@@ -794,7 +888,7 @@ class _EnrollmentRow extends StatelessWidget {
                   title: Text('Encaisser'),
                 ),
               ),
-              PopupMenuItem(
+              const PopupMenuItem(
                 value: 'pdf',
                 child: ListTile(
                   dense: true,
@@ -803,8 +897,28 @@ class _EnrollmentRow extends StatelessWidget {
                   title: Text('Facture PDF'),
                 ),
               ),
-              PopupMenuDivider(),
-              PopupMenuItem(
+              if (certificate == null)
+                const PopupMenuItem(
+                  value: 'evaluate',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.fact_check_outlined, size: 18),
+                    title: Text('Évaluation & brevet'),
+                  ),
+                )
+              else
+                const PopupMenuItem(
+                  value: 'certificate',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.workspace_premium_outlined, size: 18),
+                    title: Text('Aperçu du brevet'),
+                  ),
+                ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
                 value: 'delete',
                 child: ListTile(
                   dense: true,
@@ -898,9 +1012,18 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
   late final TextEditingController _fee;
   late final TextEditingController _capacity;
   late final TextEditingController _description;
+  late final TextEditingController _certificateTitle;
+  late final TextEditingController _durationHours;
+  late final TextEditingController _program;
+  late final TextEditingController _passMark;
+  late final TextEditingController _attendanceRequired;
+  late final TextEditingController _signatoryName;
+  late final TextEditingController _signatoryTitle;
+  late final TextEditingController _trainerTitle;
   late TrainingCategory _category;
   DateTime? _startDate;
   DateTime? _endDate;
+  bool _requirePayment = true;
   String? _error;
 
   @override
@@ -916,9 +1039,30 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
     );
     _capacity = TextEditingController(text: '${training?.capacity ?? 20}');
     _description = TextEditingController(text: training?.description ?? '');
+    _certificateTitle = TextEditingController(
+      text: training?.certificateHeading ?? 'Brevet de capacité professionnelle',
+    );
+    _durationHours = TextEditingController(
+      text: '${training?.durationHours ?? 0}',
+    );
+    _program = TextEditingController(text: training?.program ?? '');
+    _passMark = TextEditingController(
+      text: (training?.passMark ?? 10).toStringAsFixed(1),
+    );
+    _attendanceRequired = TextEditingController(
+      text: '${training?.attendanceRequired ?? 80}',
+    );
+    _signatoryName = TextEditingController(text: training?.signatoryName ?? '');
+    _signatoryTitle = TextEditingController(
+      text: training?.signatoryTitle ?? 'Directeur Général',
+    );
+    _trainerTitle = TextEditingController(
+      text: training?.trainerTitle ?? 'Formateur',
+    );
     _category = training?.category ?? TrainingCategory.informatique;
     _startDate = training?.startDate;
     _endDate = training?.endDate;
+    _requirePayment = training?.requirePaymentForCertificate ?? true;
   }
 
   @override
@@ -930,6 +1074,14 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
     _fee.dispose();
     _capacity.dispose();
     _description.dispose();
+    _certificateTitle.dispose();
+    _durationHours.dispose();
+    _program.dispose();
+    _passMark.dispose();
+    _attendanceRequired.dispose();
+    _signatoryName.dispose();
+    _signatoryTitle.dispose();
+    _trainerTitle.dispose();
     super.dispose();
   }
 
@@ -945,6 +1097,21 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
       setState(() => _error = 'La capacité doit être supérieure à zéro.');
       return;
     }
+    final passMark = parseAmount(_passMark.text);
+    if (passMark == null || passMark < 0 || passMark > 20) {
+      setState(() => _error = 'La note minimale doit être comprise entre 0 et 20.');
+      return;
+    }
+    final attendance = parseIntValue(_attendanceRequired.text);
+    if (attendance == null || attendance < 0 || attendance > 100) {
+      setState(() => _error = 'La présence minimale doit être comprise entre 0 et 100 %.');
+      return;
+    }
+    final duration = parseIntValue(_durationHours.text) ?? 0;
+    if (duration < 0) {
+      setState(() => _error = 'La durée en heures ne peut pas être négative.');
+      return;
+    }
     try {
       if (widget.training == null) {
         store.addTraining(
@@ -958,6 +1125,15 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
           fee: fee,
           capacity: capacity,
           description: _description.text,
+          certificateTitle: _certificateTitle.text,
+          durationHours: duration,
+          program: _program.text,
+          passMark: passMark,
+          attendanceRequired: attendance,
+          requirePaymentForCertificate: _requirePayment,
+          signatoryName: _signatoryName.text,
+          signatoryTitle: _signatoryTitle.text,
+          trainerTitle: _trainerTitle.text,
         );
       } else {
         final existing = widget.training!;
@@ -975,6 +1151,21 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
             capacity: capacity,
             description: _description.text.trim(),
             active: existing.active,
+            certificateTitle: _certificateTitle.text.trim().isEmpty
+                ? 'Brevet de capacité professionnelle'
+                : _certificateTitle.text.trim(),
+            durationHours: duration,
+            program: _program.text.trim(),
+            passMark: passMark,
+            attendanceRequired: attendance,
+            requirePaymentForCertificate: _requirePayment,
+            signatoryName: _signatoryName.text.trim(),
+            signatoryTitle: _signatoryTitle.text.trim().isEmpty
+                ? 'Directeur Général'
+                : _signatoryTitle.text.trim(),
+            trainerTitle: _trainerTitle.text.trim().isEmpty
+                ? 'Formateur'
+                : _trainerTitle.text.trim(),
           ),
         );
       }
@@ -1098,191 +1289,117 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
               alignLabelWithHint: true,
             ),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            InfoBanner(
-              message: _error!,
-              color: Theme.of(context).colorScheme.error,
-              icon: Icons.error_outline_rounded,
+          const SizedBox(height: 18),
+          Text(
+            'BREVET DE FIN DE FORMATION',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.7,
             ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _EnrollmentFormDialog extends StatefulWidget {
-  const _EnrollmentFormDialog({required this.training, this.enrollment});
-
-  final Training training;
-  final Enrollment? enrollment;
-
-  @override
-  State<_EnrollmentFormDialog> createState() => _EnrollmentFormDialogState();
-}
-
-class _EnrollmentFormDialogState extends State<_EnrollmentFormDialog> {
-  late final TextEditingController _name;
-  late final TextEditingController _phone;
-  late final TextEditingController _fee;
-  late final TextEditingController _note;
-  String? _clientId;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    final enrollment = widget.enrollment;
-    _name = TextEditingController(text: enrollment?.studentName ?? '');
-    _phone = TextEditingController(text: enrollment?.phone ?? '');
-    _fee = TextEditingController(
-      text: (enrollment?.fee ?? widget.training.fee).toStringAsFixed(0),
-    );
-    _note = TextEditingController(text: enrollment?.note ?? '');
-    _clientId = enrollment?.clientId;
-  }
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _phone.dispose();
-    _fee.dispose();
-    _note.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    final store = context.read<AppStore>();
-    final fee = parseAmount(_fee.text);
-    if (fee == null || fee < 0) {
-      setState(() => _error = 'Indiquez des frais valides.');
-      return;
-    }
-    try {
-      if (widget.enrollment == null) {
-        store.enrollStudent(
-          trainingId: widget.training.id,
-          studentName: _name.text,
-          phone: _phone.text,
-          clientId: _clientId,
-          fee: fee,
-          note: _note.text,
-        );
-      } else {
-        final existing = widget.enrollment!;
-        store.updateEnrollment(
-          Enrollment(
-            id: existing.id,
-            trainingId: existing.trainingId,
-            clientId: _clientId,
-            studentName: _name.text.trim(),
-            phone: _phone.text.trim(),
-            enrolledAt: existing.enrolledAt,
-            fee: fee,
-            note: _note.text.trim(),
           ),
-        );
-      }
-      Navigator.of(context).pop(true);
-    } on StateError catch (error) {
-      setState(() => _error = error.message);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final store = context.watch<AppStore>();
-    return AppDialog(
-      title: widget.enrollment == null
-          ? 'Inscrire un apprenant'
-          : 'Modifier l’inscription',
-      subtitle: widget.training.title,
-      maxWidth: 600,
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Annuler'),
-        ),
-        FilledButton.icon(
-          onPressed: _save,
-          icon: const Icon(Icons.save_rounded, size: 18),
-          label: const Text('Enregistrer'),
-        ),
-      ],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppDropdown<String?>(
-            label: 'Client enregistré (facultatif)',
-            icon: Icons.people_alt_outlined,
-            value: _clientId,
-            items: [
-              const DropdownMenuItem<String?>(
-                value: null,
-                child: Text('Saisie libre'),
-              ),
-              for (final client in store.sortedClients)
-                DropdownMenuItem<String?>(
-                  value: client.id,
-                  child: Text(client.name),
-                ),
-            ],
-            onChanged: (value) {
-              setState(() {
-                _clientId = value;
-                if (value != null) {
-                  final client = store.clientById(value);
-                  if (client != null) {
-                    _name.text = client.name;
-                    _phone.text = client.phone;
-                  }
-                }
-              });
-            },
-          ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           TextField(
-            controller: _name,
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
+            controller: _certificateTitle,
+            textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
-              labelText: 'Nom de l’apprenant *',
-              prefixIcon: Icon(Icons.person_outline_rounded, size: 19),
+              labelText: 'Intitulé du brevet',
+              prefixIcon: Icon(Icons.workspace_premium_outlined, size: 19),
             ),
           ),
           const SizedBox(height: 14),
           FormGrid(
             children: [
               TextField(
-                controller: _phone,
-                keyboardType: TextInputType.phone,
+                controller: _durationHours,
+                keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
-                  labelText: 'Téléphone',
-                  prefixIcon: Icon(Icons.phone_outlined, size: 19),
+                  labelText: 'Durée de la formation',
+                  prefixIcon: Icon(Icons.timer_outlined, size: 19),
+                  suffixText: 'heures',
                 ),
               ),
               TextField(
-                controller: _fee,
+                controller: _passMark,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: InputDecoration(
-                  labelText: 'Frais convenus',
-                  prefixIcon: const Icon(Icons.payments_outlined, size: 19),
-                  suffixText: store.settings.currencySymbol,
+                decoration: const InputDecoration(
+                  labelText: 'Note minimale pour réussir',
+                  prefixIcon: Icon(Icons.grade_outlined, size: 19),
+                  suffixText: '/ 20',
+                ),
+              ),
+              TextField(
+                controller: _attendanceRequired,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Présence minimale',
+                  prefixIcon: Icon(Icons.event_available_outlined, size: 19),
+                  suffixText: '%',
+                ),
+              ),
+              TextField(
+                controller: _signatoryName,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Signataire du brevet',
+                  prefixIcon: Icon(Icons.draw_outlined, size: 19),
+                ),
+              ),
+              TextField(
+                controller: _signatoryTitle,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Fonction du signataire',
+                  prefixIcon: Icon(Icons.badge_outlined, size: 19),
+                ),
+              ),
+              TextField(
+                controller: _trainerTitle,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Fonction du formateur',
+                  prefixIcon: Icon(Icons.co_present_outlined, size: 19),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
           TextField(
-            controller: _note,
-            maxLines: 2,
+            controller: _program,
+            maxLines: 3,
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
-              labelText: 'Note',
-              prefixIcon: Icon(Icons.notes_rounded, size: 19),
+              labelText: 'Programme / compétences certifiées',
+              helperText: 'Ce texte est imprimé sur le brevet.',
+              prefixIcon: Icon(Icons.list_alt_rounded, size: 19),
+              alignLabelWithHint: true,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest
+                  .withValues(alpha: 0.35),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: Theme.of(
+                  context,
+                ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+              ),
+            ),
+            child: SwitchListTile.adaptive(
+              value: _requirePayment,
+              onChanged: (value) => setState(() => _requirePayment = value),
+              title: const Text(
+                'Exiger le paiement intégral',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              ),
+              subtitle: const Text(
+                'Le brevet ne peut être délivré que si les frais de formation sont soldés.',
+              ),
+              secondary: const Icon(Icons.account_balance_wallet_outlined),
             ),
           ),
           if (_error != null) ...[

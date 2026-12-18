@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#02050C" />
+    <meta
+      name="description"
+      content="Formations VisionX : catalogue, inscription en ligne et brevets vérifiables."
+    />
+    <title>Formations & brevets | VisionX</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Sora:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="icon" type="image/png" href="app/favicon.png" />
+    <link rel="stylesheet" href="visionx-public.css" />
+  </head>
+  <body>
+    <header class="vx-header">
+      <div class="vx-wrap vx-nav">
+        <a class="vx-brand" href="index.html" aria-label="VisionX — accueil">
+          <img src="assets/visionx-wordmark.png" alt="VisionX" />
+        </a>
+        <nav class="vx-links" aria-label="Navigation principale">
+          <a href="index.html">Accueil</a>
+          <a href="portfolio.html">Portfolio</a>
+          <a class="active" href="formations.html">Formations</a>
+          <a href="verifier.html">Vérifier un brevet</a>
+          <a class="vx-cta" href="app/">Ouvrir l’application</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="vx-hero">
+        <div class="vx-wrap">
+          <p class="vx-eyebrow">VisionX • Formations & brevets</p>
+          <h1>Formez-vous, suivez votre progression et recevez un brevet vérifiable.</h1>
+          <p class="vx-lead">
+            Informatique, langues, bureautique, web : découvrez les sessions
+            disponibles, déposez votre demande d’inscription en ligne et
+            vérifiez l’authenticité d’un brevet délivré par VisionX.
+          </p>
+          <div class="vx-badges">
+            <span class="vx-badge">Inscription en ligne</span>
+            <span class="vx-badge">Suivi de l’assiduité et des notes</span>
+            <span class="vx-badge">Brevet avec QR code et code unique</span>
+            <span class="vx-badge">Vérification publique</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="vx-section" id="catalogue">
+        <div class="vx-wrap">
+          <div class="vx-section-head">
+            <div>
+              <h2>Formations disponibles</h2>
+              <p>
+                Les formations publiées ci-dessous proviennent directement du
+                catalogue de l’application VisionX. Leur contenu peut évoluer
+                selon les sessions.
+              </p>
+            </div>
+            <a class="vx-btn vx-btn-outline vx-btn-sm" href="#inscription">
+              Déposer une demande
+            </a>
+          </div>
+          <div id="training-list" class="vx-grid">
+            <div class="vx-loading">Chargement du catalogue des formations…</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="vx-section" id="inscription">
+        <div class="vx-wrap">
+          <div class="vx-section-head">
+            <div>
+              <h2>Demande d’inscription</h2>
+              <p>
+                Renseignez votre identité et la formation souhaitée. L’équipe
+                VisionX vous contacte pour confirmer les places, les frais et
+                les modalités de paiement.
+              </p>
+            </div>
+          </div>
+
+          <div class="vx-form-layout">
+            <div class="vx-card">
+              <form id="registration-form" class="vx-form" novalidate>
+                <div id="form-message" class="vx-alert" role="status"></div>
+
+                <div class="vx-field">
+                  <label for="training-select">Formation souhaitée *</label>
+                  <select id="training-select" name="training_title" required>
+                    <option value="À déterminer">Je souhaite être conseillé(e)</option>
+                  </select>
+                </div>
+
+                <div class="vx-form-grid">
+                  <div class="vx-field full">
+                    <label for="student_name">Nom complet *</label>
+                    <input
+                      id="student_name"
+                      name="student_name"
+                      type="text"
+                      autocomplete="name"
+                      placeholder="Prénom et nom"
+                      maxlength="120"
+                      required
+                    />
+                  </div>
+
+                  <div class="vx-field">
+                    <label for="phone">Téléphone / WhatsApp</label>
+                    <input
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      autocomplete="tel"
+                      placeholder="Ex. +243 900 000 000"
+                      maxlength="40"
+                    />
+                  </div>
+
+                  <div class="vx-field">
+                    <label for="email">Adresse e-mail</label>
+                    <input
+                      id="email"
+                      name="email"
+                      type="email"
+                      autocomplete="email"
+                      placeholder="vous@exemple.com"
+                      maxlength="160"
+                    />
+                  </div>
+
+                  <div class="vx-field">
+                    <label for="birth_date">Date de naissance</label>
+                    <input id="birth_date" name="birth_date" type="date" />
+                  </div>
+
+                  <div class="vx-field">
+                    <label for="birth_place">Lieu de naissance</label>
+                    <input
+                      id="birth_place"
+                      name="birth_place"
+                      type="text"
+                      placeholder="Ville, province"
+                    />
+                  </div>
+
+                  <div class="vx-field">
+                    <label for="gender">Genre</label>
+                    <select id="gender" name="gender">
+                      <option value="">Non précisé</option>
+                      <option value="femme">Féminin</option>
+                      <option value="homme">Masculin</option>
+                      <option value="autre">Autre</option>
+                    </select>
+                  </div>
+
+                  <div class="vx-field">
+                    <label for="id_number">N° pièce d’identité</label>
+                    <input
+                      id="id_number"
+                      name="id_number"
+                      type="text"
+                      placeholder="Carte d’électeur, passeport…"
+                      maxlength="80"
+                    />
+                  </div>
+
+                  <div class="vx-field full">
+                    <label for="address">Adresse</label>
+                    <input
+                      id="address"
+                      name="address"
+                      type="text"
+                      autocomplete="street-address"
+                      placeholder="Commune, quartier, avenue"
+                      maxlength="240"
+                    />
+                  </div>
+
+                  <div class="vx-field full">
+                    <label for="message">Message / disponibilités</label>
+                    <textarea
+                      id="message"
+                      name="message"
+                      placeholder="Précisez vos attentes, vos disponibilités ou votre niveau actuel."
+                      maxlength="1000"
+                    ></textarea>
+                  </div>
+
+                  <div class="vx-honeypot" aria-hidden="true">
+                    <label for="company">Entreprise</label>
+                    <input id="company" name="company" type="text" tabindex="-1" autocomplete="off" />
+                  </div>
+                </div>
+
+                <div class="vx-form-actions">
+                  <button id="submit-btn" class="vx-btn vx-btn-primary" type="submit">
+                    Envoyer ma demande
+                  </button>
+                  <p class="vx-note">
+                    Les champs marqués * sont obligatoires. Vos données servent
+                    uniquement au traitement de votre inscription.
+                  </p>
+                </div>
+              </form>
+            </div>
+
+            <aside class="vx-aside" aria-label="Informations pratiques">
+              <div class="vx-aside-item">
+                <div class="vx-aside-icon">1</div>
+                <div>
+                  <strong>Déposez votre demande</strong>
+                  <span>Le formulaire est transmis à l’équipe VisionX.</span>
+                </div>
+              </div>
+              <div class="vx-aside-item">
+                <div class="vx-aside-icon">2</div>
+                <div>
+                  <strong>Confirmation de l’inscription</strong>
+                  <span>
+                    L’équipe vérifie la formation, la place disponible et les
+                    frais applicables.
+                  </span>
+                </div>
+              </div>
+              <div class="vx-aside-item">
+                <div class="vx-aside-icon">3</div>
+                <div>
+                  <strong>Formation & évaluation</strong>
+                  <span>
+                    Assiduité, note finale et évaluation sont enregistrées dans
+                    l’application.
+                  </span>
+                </div>
+              </div>
+              <div class="vx-aside-item">
+                <div class="vx-aside-icon">4</div>
+                <div>
+                  <strong>Brevet vérifiable</strong>
+                  <span>
+                    Le brevet reçoit un numéro, un code unique et un QR code de
+                    vérification en ligne.
+                  </span>
+                </div>
+              </div>
+              <div class="vx-aside-item">
+                <div class="vx-aside-icon">@</div>
+                <div>
+                  <strong>Besoin d’aide ?</strong>
+                  <span>
+                    <a href="mailto:VisionXOffilciel1@gmail.com">VisionXOffilciel1@gmail.com</a><br />
+                    <a href="https://wa.me/993826186" target="_blank" rel="noopener">WhatsApp : 993 826 186</a>
+                  </span>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="vx-footer">
+      <div class="vx-wrap vx-footer-inner">
+        <span>© <span id="year"></span> VisionX — Formations, brevets et gestion intégrée.</span>
+        <nav class="vx-footer-links" aria-label="Liens de pied de page">
+          <a href="index.html">Accueil</a>
+          <a href="portfolio.html">Portfolio</a>
+          <a href="formations.html">Formations</a>
+          <a href="verifier.html">Vérifier un brevet</a>
+          <a href="app/">Application</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        const SUPABASE_URL = "https://soqpwqgrepliyvsxitrc.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_oo87kGXdyh4Mv5BD5trg_1vn5kHRs";
+        const CONTACT_EMAIL = "VisionXOffilciel1@gmail.com";
+        const CONTACT_WHATSAPP = "https://wa.me/993826186";
+
+        const trainingList = document.getElementById("training-list");
+        const trainingSelect = document.getElementById("training-select");
+        const form = document.getElementById("registration-form");
+        const formMessage = document.getElementById("form-message");
+        const submitBtn = document.getElementById("submit-btn");
+
+        document.getElementById("year").textContent = String(new Date().getFullYear());
+
+        function escapeHtml(value) {
+          return String(value == null ? "" : value)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+        }
+
+        function formatDateOnly(value) {
+          if (!value) return "";
+          const parts = String(value).slice(0, 10).split("-");
+          if (parts.length !== 3) return String(value);
+          return parts[2] + "/" + parts[1] + "/" + parts[0];
+        }
+
+        function formatMoney(value, currency) {
+          const number = Number(value || 0);
+          const formatted = new Intl.NumberFormat("fr-FR", {
+            maximumFractionDigits: currency === "USD" ? 2 : 0,
+          }).format(number);
+          const label = currency === "CDF" ? "FC" : currency === "USD" ? "$" : currency || "";
+          return formatted + (label ? " " + label : "");
+        }
+
+        function showMessage(type, text) {
+          formMessage.className = "vx-alert show " + type;
+          formMessage.textContent = text;
+        }
+
+        function hideMessage() {
+          formMessage.className = "vx-alert";
+          formMessage.textContent = "";
+        }
+
+        function renderTrainings(trainings) {
+          if (!Array.isArray(trainings) || trainings.length === 0) {
+            trainingList.innerHTML =
+              '<div class="vx-empty">Aucune formation n’est publiée pour le moment. Vous pouvez tout de même déposer une demande : l’équipe vous conseillera.</div>';
+            return;
+          }
+
+          trainingList.innerHTML = trainings
+            .map(function (training) {
+              const title = escapeHtml(training.title || "Formation");
+              const category = escapeHtml(training.category || "Formation");
+              const level = escapeHtml(training.level || "");
+              const trainer = escapeHtml(training.trainer || "");
+              const schedule = escapeHtml(training.schedule || "");
+              const description = escapeHtml(training.description || "");
+              const start = formatDateOnly(training.start_date);
+              const end = formatDateOnly(training.end_date);
+              const period = start || end ? start + (end ? " → " + end : "") : "";
+              const fee = formatMoney(training.fee, training.currency || "CDF");
+              return (
+                '<article class="vx-card vx-training-card">' +
+                "<div>" +
+                '<div class="vx-training-meta">' +
+                '<span class="vx-chip">' + category + "</span>" +
+                (level ? '<span class="vx-chip green">' + level + "</span>" : "") +
+                (period ? '<span class="vx-chip amber">' + escapeHtml(period) + "</span>" : "") +
+                "</div>" +
+                "<h3>" + title + "</h3>" +
+                (description ? "<p>" + description + "</p>" : "") +
+                (trainer ? "<p>Formateur : " + trainer + "</p>" : "") +
+                (schedule ? "<p>Horaire : " + schedule + "</p>" : "") +
+                "</div>" +
+                '<div class="vx-training-foot">' +
+                '<div class="vx-price">' + escapeHtml(fee) + "<small>Frais de formation</small></div>" +
+                '<button type="button" class="vx-btn vx-btn-primary vx-btn-sm" data-training="' +
+                title +
+                '">S’inscrire</button>' +
+                "</div>" +
+                "</article>"
+              );
+            })
+            .join("");
+
+          const titles = [];
+          const seen = new Set();
+          trainings.forEach(function (training) {
+            const title = String(training.title || "").trim();
+            if (title && !seen.has(title)) {
+              seen.add(title);
+              titles.push(title);
+            }
+          });
+          trainingSelect.innerHTML =
+            '<option value="À déterminer">Je souhaite être conseillé(e)</option>' +
+            titles
+              .map(function (title) {
+                const safe = escapeHtml(title);
+                return '<option value="' + safe + '">' + safe + "</option>";
+              })
+              .join("");
+        }
+
+        async function loadTrainings() {
+          try {
+            const response = await fetch(
+              SUPABASE_URL +
+                "/rest/v1/visionx_public_trainings?select=id,title,category,level,trainer,schedule,start_date,end_date,fee,currency,capacity,description&active=eq.true&order=title.asc",
+              {
+                headers: {
+                  apikey: SUPABASE_KEY,
+                  Authorization: "Bearer " + SUPABASE_KEY,
+                },
+              }
+            );
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            const trainings = await response.json();
+            renderTrainings(trainings);
+          } catch (error) {
+            trainingList.innerHTML =
+              '<div class="vx-empty">Le catalogue en ligne est momentanément indisponible. Vous pouvez tout de même déposer votre demande avec l’option « Je souhaite être conseillé(e) », ou nous contacter directement.</div>';
+          }
+        }
+
+        trainingList.addEventListener("click", function (event) {
+          const button = event.target.closest("[data-training]");
+          if (!button) return;
+          const title = button.getAttribute("data-training") || "";
+          const options = Array.from(trainingSelect.options);
+          const match = options.find(function (option) {
+            return option.value === title;
+          });
+          if (match) trainingSelect.value = match.value;
+          document.getElementById("inscription").scrollIntoView({ behavior: "smooth" });
+        });
+
+        function fieldValue(name) {
+          const element = form.elements[name];
+          return element ? String(element.value || "").trim() : "";
+        }
+
+        form.addEventListener("submit", async function (event) {
+          event.preventDefault();
+          hideMessage();
+
+          if (fieldValue("company")) return;
+
+          const studentName = fieldValue("student_name");
+          const trainingTitle = fieldValue("training_title") || "À déterminer";
+          if (studentName.length < 2) {
+            showMessage("error", "Veuillez indiquer votre nom complet.");
+            return;
+          }
+
+          const payload = {
+            training_title: trainingTitle,
+            student_name: studentName,
+            phone: fieldValue("phone"),
+            email: fieldValue("email"),
+            birth_date: fieldValue("birth_date") || null,
+            birth_place: fieldValue("birth_place"),
+            gender: fieldValue("gender"),
+            address: fieldValue("address"),
+            id_number: fieldValue("id_number"),
+            message: fieldValue("message"),
+            status: "nouveau",
+            source: "site",
+          };
+
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Envoi en cours…";
+          try {
+            const response = await fetch(SUPABASE_URL + "/rest/v1/visionx_registrations", {
+              method: "POST",
+              headers: {
+                apikey: SUPABASE_KEY,
+                Authorization: "Bearer " + SUPABASE_KEY,
+                "Content-Type": "application/json",
+                Prefer: "return=minimal",
+              },
+              body: JSON.stringify(payload),
+            });
+            if (!response.ok) {
+              throw new Error("HTTP " + response.status);
+            }
+            showMessage(
+              "success",
+              "Votre demande a bien été enregistrée. L’équipe VisionX vous contactera pour confirmer votre inscription."
+            );
+            form.reset();
+            trainingSelect.value = "À déterminer";
+          } catch (error) {
+            showMessage(
+              "error",
+              "L’envoi en ligne a échoué. Réessayez ou contactez-nous : " +
+                CONTACT_EMAIL +
+                " / WhatsApp 993 826 186."
+            );
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Envoyer ma demande";
+          }
+        });
+
+        loadTrainings();
+      })();
+    </script>
+  </body>
+</html>

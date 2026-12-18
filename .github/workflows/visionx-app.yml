@@ -11,6 +11,10 @@ on:
       - 'index.html'
       - 'style.css'
       - 'script.js'
+      - 'formations.html'
+      - 'verifier.html'
+      - 'portfolio.html'
+      - 'visionx-public.css'
       - 'ads.txt'
       - '.nojekyll'
       - 'assets/**'
@@ -129,7 +133,7 @@ jobs:
       - name: Composer le site statique et l’application
         run: |
           mkdir -p _site/app
-          cp index.html style.css script.js _site/
+          cp index.html style.css script.js formations.html verifier.html portfolio.html visionx-public.css _site/
           cp ads.txt _site/ 2>/dev/null || true
           cp .nojekyll _site/ 2>/dev/null || true
           cp -r assets _site/

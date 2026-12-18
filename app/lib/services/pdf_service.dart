@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -23,6 +24,11 @@ class PdfService {
   static const _line = PdfColor.fromInt(0xFFE2E8F0);
   static const _green = PdfColor.fromInt(0xFF15803D);
   static const _rose = PdfColor.fromInt(0xFFBE123C);
+  static const _night = PdfColor.fromInt(0xFF02050C);
+  static const _electric = PdfColor.fromInt(0xFF0060F0);
+  static const _deepBlue = PdfColor.fromInt(0xFF0030A0);
+  static const _cyan = PdfColor.fromInt(0xFF00A3FF);
+  static const _paper = PdfColor.fromInt(0xFFF7FAFF);
 
   static String _clean(String value) => value
       .replaceAll('\u00A0', ' ')
@@ -1097,6 +1103,445 @@ class PdfService {
       settings: settings,
       start: start,
       end: end,
+    ),
+  );
+
+  // -------------------------------------------------------------------------
+  // Brevet de fin de formation
+  // -------------------------------------------------------------------------
+
+  static Future<Uint8List> buildCertificate({
+    required Enrollment enrollment,
+    required Training training,
+    required TrainingCertificate certificate,
+    required AppSettings settings,
+  }) async {
+    final logoData = await rootBundle.load('assets/visionx-mark.png');
+    final logo = pw.MemoryImage(logoData.buffer.asUint8List());
+    final fullName = enrollment.studentName.trim().isEmpty
+        ? 'Apprenant'
+        : enrollment.studentName.trim();
+    final verifyUrl =
+        '${settings.certificateVerificationUrl}?code=${Uri.encodeQueryComponent(certificate.code)}';
+    final birthParts = <String>[];
+    if (enrollment.birthDate != null) {
+      birthParts.add('né(e) le ${formatDate(enrollment.birthDate)}');
+    }
+    if (enrollment.birthPlace.trim().isNotEmpty) {
+      birthParts.add('à ${enrollment.birthPlace.trim()}');
+    }
+    final birthLine = [
+      if (birthParts.isNotEmpty) birthParts.join(' '),
+      if (enrollment.gender != null) enrollment.gender!.label,
+    ].join(' • ');
+    final period = [
+      if (training.startDate != null) formatDate(training.startDate),
+      if (training.endDate != null) formatDate(training.endDate),
+    ].where((value) => value != '—').join(' → ');
+    final duration = training.durationHours > 0
+        ? '${training.durationHours} h'
+        : '';
+    final trainingMeta = [
+      training.category.label,
+      if (training.level.trim().isNotEmpty) training.level.trim(),
+      if (duration.isNotEmpty) duration,
+    ].join(' • ');
+    final sessionLine = [
+      if (period.isNotEmpty) 'Période : $period',
+      if (training.schedule.trim().isNotEmpty)
+        'Rythme : ${training.schedule.trim()}',
+    ].join(' • ');
+    final contactLine = [
+      settings.address.trim(),
+      settings.phone.trim(),
+      settings.email.trim(),
+    ].where((value) => value.isNotEmpty).join(' • ');
+    final trainerName = training.trainer.trim().isEmpty
+        ? 'Le formateur'
+        : training.trainer.trim();
+    final signatoryName = training.signatoryName.trim().isEmpty
+        ? settings.companyName
+        : training.signatoryName.trim();
+
+    final document = pw.Document(
+      theme: _theme,
+      title: '${training.certificateHeading} - $fullName',
+    );
+
+    pw.Widget stat(String label, String value) => pw.Expanded(
+      child: pw.Container(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: pw.BoxDecoration(
+          color: PdfColors.white,
+          borderRadius: pw.BorderRadius.circular(4),
+          border: pw.Border.all(color: _line, width: 0.7),
+        ),
+        child: pw.Column(
+          children: [
+            _text(
+              label.toUpperCase(),
+              size: 6.3,
+              color: _muted,
+              bold: true,
+              align: pw.TextAlign.center,
+            ),
+            pw.SizedBox(height: 1),
+            _text(
+              value,
+              size: 10.5,
+              color: _deepBlue,
+              bold: true,
+              align: pw.TextAlign.center,
+              maxLines: 1,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    pw.Widget signature(String name, String role) => pw.Column(
+      children: [
+        pw.SizedBox(height: 16),
+        pw.Container(height: 0.7, color: _ink),
+        pw.SizedBox(height: 3),
+        _text(name, size: 9, bold: true, align: pw.TextAlign.center, maxLines: 1),
+        _text(role, size: 7.5, color: _muted, align: pw.TextAlign.center, maxLines: 1),
+      ],
+    );
+
+    document.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4.landscape,
+        margin: const pw.EdgeInsets.all(20),
+        build: (context) => pw.Container(
+          padding: const pw.EdgeInsets.all(7),
+          decoration: pw.BoxDecoration(
+            color: _paper,
+            border: pw.Border.all(color: _night, width: 2.4),
+            borderRadius: pw.BorderRadius.circular(4),
+          ),
+          child: pw.Container(
+            padding: const pw.EdgeInsets.symmetric(
+              horizontal: 26,
+              vertical: 17,
+            ),
+            decoration: pw.BoxDecoration(
+              border: pw.Border.all(color: _electric, width: 0.9),
+              borderRadius: pw.BorderRadius.circular(2),
+            ),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+              children: [
+                pw.Row(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Container(
+                      width: 46,
+                      height: 46,
+                      padding: const pw.EdgeInsets.all(4),
+                      decoration: pw.BoxDecoration(
+                        color: _night,
+                        borderRadius: pw.BorderRadius.circular(10),
+                      ),
+                      child: pw.Image(logo, fit: pw.BoxFit.contain),
+                    ),
+                    pw.SizedBox(width: 12),
+                    pw.Expanded(
+                      child: pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          _text(
+                            settings.companyName,
+                            size: 15,
+                            bold: true,
+                            color: _night,
+                            maxLines: 1,
+                          ),
+                          _text(
+                            settings.slogan,
+                            size: 8,
+                            color: _muted,
+                            maxLines: 1,
+                          ),
+                          if (contactLine.isNotEmpty) ...[
+                            pw.SizedBox(height: 2),
+                            _text(
+                              contactLine,
+                              size: 7.3,
+                              color: _muted,
+                              maxLines: 1,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    pw.SizedBox(width: 14),
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.end,
+                      children: [
+                        _text(
+                          'N° ${certificate.number}',
+                          size: 9,
+                          bold: true,
+                          color: _deepBlue,
+                          align: pw.TextAlign.right,
+                        ),
+                        _text(
+                          'Délivré le ${formatDate(certificate.issuedAt)}',
+                          size: 8,
+                          color: _muted,
+                          align: pw.TextAlign.right,
+                        ),
+                        _text(
+                          'Code : ${certificate.code}',
+                          size: 8,
+                          bold: true,
+                          color: _electric,
+                          align: pw.TextAlign.right,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                pw.SizedBox(height: 8),
+                pw.Container(height: 2, color: _electric),
+                pw.SizedBox(height: 7),
+                if (certificate.revoked)
+                  pw.Container(
+                    margin: const pw.EdgeInsets.only(bottom: 5),
+                    padding: const pw.EdgeInsets.symmetric(
+                      vertical: 3,
+                      horizontal: 8,
+                    ),
+                    decoration: pw.BoxDecoration(
+                      color: _rose,
+                      borderRadius: pw.BorderRadius.circular(3),
+                    ),
+                    child: _text(
+                      'BREVET RÉVOQUÉ${certificate.revokedReason.trim().isEmpty ? '' : ' — ${certificate.revokedReason.trim()}'}',
+                      size: 8.5,
+                      bold: true,
+                      color: PdfColors.white,
+                      align: pw.TextAlign.center,
+                    ),
+                  ),
+                pw.Text(
+                  _clean(training.certificateHeading.toUpperCase()),
+                  maxLines: 2,
+                  textAlign: pw.TextAlign.center,
+                  style: pw.TextStyle(
+                    fontSize: 23,
+                    fontWeight: pw.FontWeight.bold,
+                    color: _deepBlue,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+                pw.SizedBox(height: 1),
+                _text(
+                  'CERTIFICAT OFFICIEL DE FIN DE FORMATION',
+                  size: 7.5,
+                  color: _muted,
+                  bold: true,
+                  align: pw.TextAlign.center,
+                ),
+                pw.SizedBox(height: 7),
+                _text(
+                  'Décerné à',
+                  size: 8.5,
+                  color: _muted,
+                  align: pw.TextAlign.center,
+                ),
+                _text(
+                  fullName,
+                  size: 26,
+                  bold: true,
+                  color: _night,
+                  align: pw.TextAlign.center,
+                  maxLines: 1,
+                ),
+                if (birthLine.isNotEmpty)
+                  _text(
+                    birthLine,
+                    size: 8.2,
+                    color: _muted,
+                    align: pw.TextAlign.center,
+                    maxLines: 1,
+                  ),
+                pw.SizedBox(height: 5),
+                _text(
+                  'pour avoir suivi avec succès la formation',
+                  size: 9.5,
+                  color: _ink,
+                  align: pw.TextAlign.center,
+                ),
+                _text(
+                  training.title,
+                  size: 15.5,
+                  bold: true,
+                  color: _electric,
+                  align: pw.TextAlign.center,
+                  maxLines: 2,
+                ),
+                if (trainingMeta.isNotEmpty)
+                  _text(
+                    trainingMeta,
+                    size: 8,
+                    color: _muted,
+                    align: pw.TextAlign.center,
+                    maxLines: 1,
+                  ),
+                if (training.program.trim().isNotEmpty) ...[
+                  pw.SizedBox(height: 4),
+                  pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: pw.BoxDecoration(
+                      color: PdfColors.white,
+                      borderRadius: pw.BorderRadius.circular(4),
+                      border: pw.Border.all(color: _line, width: 0.7),
+                    ),
+                    child: _text(
+                      'Contenu et compétences : ${training.program.trim()}',
+                      size: 7.8,
+                      color: _ink,
+                      align: pw.TextAlign.center,
+                      maxLines: 2,
+                    ),
+                  ),
+                ],
+                if (sessionLine.isNotEmpty) ...[
+                  pw.SizedBox(height: 4),
+                  _text(
+                    sessionLine,
+                    size: 7.8,
+                    color: _muted,
+                    align: pw.TextAlign.center,
+                    maxLines: 1,
+                  ),
+                ],
+                pw.SizedBox(height: 7),
+                pw.Row(
+                  children: [
+                    stat(
+                      'Note finale',
+                      '${certificate.score.toStringAsFixed(2)} / 20',
+                    ),
+                    pw.SizedBox(width: 7),
+                    stat('Mention', certificate.mention),
+                    pw.SizedBox(width: 7),
+                    stat('Assiduité', '${certificate.attendancePercent} %'),
+                    if (duration.isNotEmpty) ...[
+                      pw.SizedBox(width: 7),
+                      stat('Durée', duration),
+                    ],
+                  ],
+                ),
+                pw.SizedBox(height: 7),
+                pw.Row(
+                  children: [
+                    pw.Expanded(child: signature(trainerName, training.trainerTitle)),
+                    pw.SizedBox(width: 46),
+                    pw.Expanded(
+                      child: signature(signatoryName, training.signatoryTitle),
+                    ),
+                  ],
+                ),
+                pw.SizedBox(height: 7),
+                pw.Container(height: 0.7, color: _line),
+                pw.SizedBox(height: 5),
+                pw.Row(
+                  crossAxisAlignment: pw.CrossAxisAlignment.end,
+                  children: [
+                    pw.Container(
+                      padding: const pw.EdgeInsets.all(3),
+                      decoration: pw.BoxDecoration(
+                        color: PdfColors.white,
+                        border: pw.Border.all(color: _line, width: 0.7),
+                        borderRadius: pw.BorderRadius.circular(3),
+                      ),
+                      child: pw.BarcodeWidget(
+                        barcode: pw.Barcode.qrCode(),
+                        data: verifyUrl,
+                        width: 42,
+                        height: 42,
+                        color: _night,
+                        drawText: false,
+                      ),
+                    ),
+                    pw.SizedBox(width: 8),
+                    pw.Expanded(
+                      child: pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          _text(
+                            'VÉRIFICATION EN LIGNE DU BREVET',
+                            size: 6.8,
+                            bold: true,
+                            color: _electric,
+                            maxLines: 1,
+                          ),
+                          _text(
+                            'Code : ${certificate.code}',
+                            size: 9.5,
+                            bold: true,
+                            color: _night,
+                            maxLines: 1,
+                          ),
+                          _text(
+                            verifyUrl,
+                            size: 6.8,
+                            color: _muted,
+                            maxLines: 2,
+                          ),
+                        ],
+                      ),
+                    ),
+                    pw.SizedBox(width: 10),
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.end,
+                      children: [
+                        _text(
+                          'Délivré par ${certificate.issuedBy}',
+                          size: 7,
+                          color: _muted,
+                          align: pw.TextAlign.right,
+                          maxLines: 1,
+                        ),
+                        _text(
+                          'Document officiel généré par VisionX',
+                          size: 7,
+                          bold: true,
+                          color: _deepBlue,
+                          align: pw.TextAlign.right,
+                          maxLines: 1,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return document.save();
+  }
+
+  static Future<void> printCertificate({
+    required Enrollment enrollment,
+    required Training training,
+    required TrainingCertificate certificate,
+    required AppSettings settings,
+  }) => _preview(
+    'Brevet - ${enrollment.studentName}',
+    () => buildCertificate(
+      enrollment: enrollment,
+      training: training,
+      certificate: certificate,
+      settings: settings,
     ),
   );
 }

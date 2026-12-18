@@ -67,7 +67,8 @@ Chaque rôle ne voit que les modules de son service. Le DG conserve la vue compl
 - **Commandes** : devis et commandes multi-lignes, statuts, priorités, échéances, modification, suppression contrôlée, facture et encaissements.
 - **Point de vente** : panier, remise, vente, stock décrémenté automatiquement, reçu PDF, annulation avec motif.
 - **Catalogue & stock** : prestations, produits, seuils d’alerte, mouvements de stock, ajustements et archivage.
-- **Formations** : sessions, formateurs, capacité, apprenants, frais, paiements, factures d’inscription et fiches PDF.
+- **Formations** : sessions, formateurs, capacité, apprenants, dossier d’identité complet, frais, paiements, factures d’inscription, assiduité, note finale, évaluation et délivrance des brevets.
+- **Inscriptions & brevets** : vue centralisée des apprenants, des brevets délivrés ou révoqués et des demandes d’inscription envoyées depuis le site public. Un brevet reçoit un numéro unique, un code de vérification, un QR code et peut être révoqué avec motif.
 - **Projets numériques** : sites web, applications, logiciels, budget, statut, tâches, paiements et facturation.
 - **Clients** : fiches clients, contacts, type, notes, activité et suppression protégée.
 - **Caisse & dépenses** : encaissements, moyens de paiement, dépenses justifiées, clôture journalière, écart de caisse et rapports PDF.
@@ -86,6 +87,21 @@ Chaque rôle ne voit que les modules de son service. Le DG conserve la vue compl
 - **Factures** : une seule facture active par source, synchronisée avec les modifications de la commande et annulée avec elle.
 - **Devise** : CDF par défaut, avec équivalent USD calculé à partir d’un taux configurable (2 800 FC pour 1 USD au départ).
 - **Caisse** : la clôture fige le fond, les recettes espèces, les dépenses, le montant théorique, le montant compté et l’écart.
+- **Brevets** : la note minimale, la présence minimale et l’obligation de paiement intégral sont paramétrables par formation. Un brevet délivré ne peut pas être supprimé avec l’inscription ; il peut être révoqué par le DG avec un motif conservé dans le journal d’audit.
+- **Demandes en ligne** : une demande envoyée depuis `formations.html` n’entre dans l’application qu’après import dans une formation active ; elle peut aussi être ignorée. Aucune donnée n’est publiée publiquement en dehors du catalogue actif et de la vérification d’un code de brevet.
+
+## Formations & brevets
+
+Le module Formations comporte désormais :
+
+- un catalogue public publié automatiquement dans `visionx_public_trainings` ;
+- un formulaire public d’inscription (`formations.html`) relié à `visionx_registrations` ;
+- un dossier apprenant complet (identité, naissance, genre, adresse, pièce d’identité, frais, note, assiduité, observations) ;
+- des critères de brevet configurables : intitulé, durée, programme, note minimale, présence minimale, signataire et obligation de paiement ;
+- un registre des brevets avec numéro `VX-BREVET-…`, code unique, QR code, mention calculée selon la note et révocation motivée ;
+- une page publique `verifier.html` qui interroge uniquement la fonction RPC `visionx_verify_certificate`.
+
+Les PDF de brevet sont générés en A4 paysage avec le logo officiel, les signatures, la mention, le numéro, le code et le QR code de vérification.
 
 ## Base de données Supabase
 
@@ -96,13 +112,17 @@ Le projet Supabase utilisé est `https://soqpwqgrepliyvsxitrc.supabase.co` avec 
 1. Ouvrir le tableau de bord Supabase du projet.
 2. Ouvrir **SQL Editor** puis **New query**.
 3. Copier le contenu de [`supabase/setup.sql`](../supabase/setup.sql) et l’exécuter.
-4. Vérifier que la requête finale renvoie `5` membres et `1` état.
+4. Vérifier que la requête finale renvoie les compteurs des membres, de l’état, du catalogue public, des demandes et des brevets.
 
 Le script crée :
 
 - `public.visionx_state` : une ligne `main` contenant l’état complet au format JSON ;
 - `public.visionx_members` : l’allowlist des comptes autorisés ;
-- les politiques RLS : seuls les membres authentifiés peuvent lire et écrire l’état ;
+- `public.visionx_public_trainings` : catalogue public en lecture seule pour les visiteurs ;
+- `public.visionx_registrations` : demandes d’inscription déposées depuis le site, avec insertion publique contrôlée ;
+- `public.visionx_certificates` : registre interne des brevets, réservé aux membres ;
+- la fonction `public.visionx_verify_certificate(text)` : vérification publique par code, sans accès direct à la table ;
+- les politiques RLS : seuls les membres authentifiés peuvent lire et écrire l’état, les demandes et les brevets ;
 - les cinq comptes Auth avec le mot de passe `visionx` (les comptes existants ne sont pas écrasés).
 
 ### Connexion dans l’application

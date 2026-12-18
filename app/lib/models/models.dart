@@ -22,6 +22,13 @@ double _double(dynamic value) {
   return double.tryParse(value?.toString() ?? '') ?? 0;
 }
 
+double? _doubleOrNull(dynamic value) {
+  if (value is num) return value.toDouble();
+  final raw = value?.toString().trim() ?? '';
+  if (raw.isEmpty) return null;
+  return double.tryParse(raw);
+}
+
 int _int(dynamic value) {
   if (value is num) return value.toInt();
   return int.tryParse(value?.toString() ?? '') ?? 0;
@@ -207,6 +214,28 @@ extension TrainingCategoryX on TrainingCategory {
   };
 }
 
+enum Gender { femme, homme, autre }
+
+extension GenderX on Gender {
+  String get label => switch (this) {
+    Gender.femme => 'Féminin',
+    Gender.homme => 'Masculin',
+    Gender.autre => 'Autre',
+  };
+}
+
+enum EnrollmentStatus { inscrit, enFormation, termine, certifie, abandonne }
+
+extension EnrollmentStatusX on EnrollmentStatus {
+  String get label => switch (this) {
+    EnrollmentStatus.inscrit => 'Inscrit',
+    EnrollmentStatus.enFormation => 'En formation',
+    EnrollmentStatus.termine => 'Terminé',
+    EnrollmentStatus.certifie => 'Brevet délivré',
+    EnrollmentStatus.abandonne => 'Abandon',
+  };
+}
+
 enum ProjectType {
   siteWeb,
   applicationMobile,
@@ -360,6 +389,19 @@ class AppSettings {
   String get secondaryCurrency => currency == 'USD' ? 'CDF' : 'USD';
 
   String get secondarySymbol => secondaryCurrency == 'USD' ? '\$' : 'FC';
+
+  /// Adresse publique de vérification des brevets.
+  ///
+  /// Déduite du site officiel configuré dans les paramètres, avec le site
+  /// GitHub Pages actuel comme valeur de repli.
+  String get certificateVerificationUrl {
+    final site = website.trim();
+    if (site.isEmpty) {
+      return 'https://visionxofficiel.github.io/visionx/verifier.html';
+    }
+    final normalized = site.endsWith('/') ? site : '$site/';
+    return '${normalized}verifier.html';
+  }
 
   double toSecondary(double amount) {
     if (currency == 'USD') return amount * safeExchangeRate;
@@ -1068,6 +1110,76 @@ class Expense {
 // Formations
 // ---------------------------------------------------------------------------
 
+class TrainingCertificate {
+  const TrainingCertificate({
+    required this.number,
+    required this.code,
+    required this.issuedAt,
+    required this.score,
+    required this.mention,
+    required this.attendancePercent,
+    required this.issuedBy,
+    this.revoked = false,
+    this.revokedReason = '',
+    this.revokedAt,
+  });
+
+  final String number;
+  final String code;
+  final DateTime issuedAt;
+  final double score;
+  final String mention;
+  final int attendancePercent;
+  final String issuedBy;
+  final bool revoked;
+  final String revokedReason;
+  final DateTime? revokedAt;
+
+  TrainingCertificate copyWith({
+    bool? revoked,
+    String? revokedReason,
+    DateTime? revokedAt,
+  }) => TrainingCertificate(
+    number: number,
+    code: code,
+    issuedAt: issuedAt,
+    score: score,
+    mention: mention,
+    attendancePercent: attendancePercent,
+    issuedBy: issuedBy,
+    revoked: revoked ?? this.revoked,
+    revokedReason: revokedReason ?? this.revokedReason,
+    revokedAt: revokedAt ?? this.revokedAt,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'number': number,
+    'code': code,
+    'issuedAt': issuedAt.toIso8601String(),
+    'score': score,
+    'mention': mention,
+    'attendancePercent': attendancePercent,
+    'issuedBy': issuedBy,
+    'revoked': revoked,
+    'revokedReason': revokedReason,
+    'revokedAt': revokedAt?.toIso8601String(),
+  };
+
+  factory TrainingCertificate.fromJson(Map<String, dynamic> json) =>
+      TrainingCertificate(
+        number: _string(json['number']),
+        code: _string(json['code']),
+        issuedAt: _date(json['issuedAt']),
+        score: _double(json['score']),
+        mention: _string(json['mention']),
+        attendancePercent: _int(json['attendancePercent']),
+        issuedBy: _string(json['issuedBy']),
+        revoked: _bool(json['revoked']),
+        revokedReason: _string(json['revokedReason']),
+        revokedAt: _dateOrNull(json['revokedAt']),
+      );
+}
+
 class Training {
   const Training({
     required this.id,
@@ -1082,6 +1194,15 @@ class Training {
     this.capacity = 20,
     this.description = '',
     this.active = true,
+    this.certificateTitle = 'Brevet de capacité professionnelle',
+    this.durationHours = 0,
+    this.program = '',
+    this.passMark = 10,
+    this.attendanceRequired = 80,
+    this.requirePaymentForCertificate = true,
+    this.signatoryName = '',
+    this.signatoryTitle = 'Directeur Général',
+    this.trainerTitle = 'Formateur',
   });
 
   final String id;
@@ -1097,7 +1218,33 @@ class Training {
   final String description;
   final bool active;
 
-  Training copyWith({bool? active}) => Training(
+  /// Éléments imprimés sur le brevet délivré à la fin de la formation.
+  final String certificateTitle;
+  final int durationHours;
+  final String program;
+  final double passMark;
+  final int attendanceRequired;
+  final bool requirePaymentForCertificate;
+  final String signatoryName;
+  final String signatoryTitle;
+  final String trainerTitle;
+
+  String get certificateHeading => certificateTitle.trim().isEmpty
+      ? 'Brevet de capacité professionnelle'
+      : certificateTitle.trim();
+
+  Training copyWith({
+    bool? active,
+    String? certificateTitle,
+    int? durationHours,
+    String? program,
+    double? passMark,
+    int? attendanceRequired,
+    bool? requirePaymentForCertificate,
+    String? signatoryName,
+    String? signatoryTitle,
+    String? trainerTitle,
+  }) => Training(
     id: id,
     title: title,
     category: category,
@@ -1110,6 +1257,16 @@ class Training {
     capacity: capacity,
     description: description,
     active: active ?? this.active,
+    certificateTitle: certificateTitle ?? this.certificateTitle,
+    durationHours: durationHours ?? this.durationHours,
+    program: program ?? this.program,
+    passMark: passMark ?? this.passMark,
+    attendanceRequired: attendanceRequired ?? this.attendanceRequired,
+    requirePaymentForCertificate:
+        requirePaymentForCertificate ?? this.requirePaymentForCertificate,
+    signatoryName: signatoryName ?? this.signatoryName,
+    signatoryTitle: signatoryTitle ?? this.signatoryTitle,
+    trainerTitle: trainerTitle ?? this.trainerTitle,
   );
 
   Map<String, dynamic> toJson() => {
@@ -1125,6 +1282,15 @@ class Training {
     'capacity': capacity,
     'description': description,
     'active': active,
+    'certificateTitle': certificateTitle,
+    'durationHours': durationHours,
+    'program': program,
+    'passMark': passMark,
+    'attendanceRequired': attendanceRequired,
+    'requirePaymentForCertificate': requirePaymentForCertificate,
+    'signatoryName': signatoryName,
+    'signatoryTitle': signatoryTitle,
+    'trainerTitle': trainerTitle,
   };
 
   factory Training.fromJson(Map<String, dynamic> json) => Training(
@@ -1144,6 +1310,26 @@ class Training {
     capacity: _int(json['capacity']) <= 0 ? 20 : _int(json['capacity']),
     description: _string(json['description']),
     active: json['active'] == null ? true : _bool(json['active']),
+    certificateTitle: _string(json['certificateTitle']).trim().isEmpty
+        ? 'Brevet de capacité professionnelle'
+        : _string(json['certificateTitle']),
+    durationHours: _int(json['durationHours']),
+    program: _string(json['program']),
+    passMark: _doubleOrNull(json['passMark']) ?? 10,
+    attendanceRequired: _int(json['attendanceRequired']) <= 0
+        ? 80
+        : _int(json['attendanceRequired']),
+    requirePaymentForCertificate:
+        json['requirePaymentForCertificate'] == null
+        ? true
+        : _bool(json['requirePaymentForCertificate']),
+    signatoryName: _string(json['signatoryName']),
+    signatoryTitle: _string(json['signatoryTitle']).trim().isEmpty
+        ? 'Directeur Général'
+        : _string(json['signatoryTitle']),
+    trainerTitle: _string(json['trainerTitle']).trim().isEmpty
+        ? 'Formateur'
+        : _string(json['trainerTitle']),
   );
 }
 
@@ -1154,9 +1340,21 @@ class Enrollment {
     this.clientId,
     required this.studentName,
     this.phone = '',
+    this.email = '',
+    this.birthDate,
+    this.birthPlace = '',
+    this.gender,
+    this.address = '',
+    this.idNumber = '',
+    this.registrationNumber = '',
     required this.enrolledAt,
     required this.fee,
     this.note = '',
+    this.attendancePercent = 0,
+    this.score,
+    this.evaluation = '',
+    this.status = EnrollmentStatus.inscrit,
+    this.certificate,
   });
 
   final String id;
@@ -1164,9 +1362,65 @@ class Enrollment {
   final String? clientId;
   final String studentName;
   final String phone;
+  final String email;
+  final DateTime? birthDate;
+  final String birthPlace;
+  final Gender? gender;
+  final String address;
+  final String idNumber;
+  final String registrationNumber;
   final DateTime enrolledAt;
   final double fee;
   final String note;
+  final int attendancePercent;
+  final double? score;
+  final String evaluation;
+  final EnrollmentStatus status;
+  final TrainingCertificate? certificate;
+
+  String get displayRegistrationNumber =>
+      registrationNumber.trim().isEmpty ? '—' : registrationNumber;
+
+  Enrollment copyWith({
+    String? trainingId,
+    String? registrationNumber,
+    String? studentName,
+    String? phone,
+    String? email,
+    DateTime? birthDate,
+    String? birthPlace,
+    Gender? gender,
+    String? address,
+    String? idNumber,
+    double? fee,
+    String? note,
+    int? attendancePercent,
+    double? score,
+    String? evaluation,
+    EnrollmentStatus? status,
+    TrainingCertificate? certificate,
+  }) => Enrollment(
+    id: id,
+    trainingId: trainingId ?? this.trainingId,
+    clientId: clientId,
+    studentName: studentName ?? this.studentName,
+    phone: phone ?? this.phone,
+    email: email ?? this.email,
+    birthDate: birthDate ?? this.birthDate,
+    birthPlace: birthPlace ?? this.birthPlace,
+    gender: gender ?? this.gender,
+    address: address ?? this.address,
+    idNumber: idNumber ?? this.idNumber,
+    registrationNumber: registrationNumber ?? this.registrationNumber,
+    enrolledAt: enrolledAt,
+    fee: fee ?? this.fee,
+    note: note ?? this.note,
+    attendancePercent: attendancePercent ?? this.attendancePercent,
+    score: score ?? this.score,
+    evaluation: evaluation ?? this.evaluation,
+    status: status ?? this.status,
+    certificate: certificate ?? this.certificate,
+  );
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -1174,9 +1428,21 @@ class Enrollment {
     'clientId': clientId,
     'studentName': studentName,
     'phone': phone,
+    'email': email,
+    'birthDate': birthDate?.toIso8601String(),
+    'birthPlace': birthPlace,
+    'gender': gender?.name,
+    'address': address,
+    'idNumber': idNumber,
+    'registrationNumber': registrationNumber,
     'enrolledAt': enrolledAt.toIso8601String(),
     'fee': fee,
     'note': note,
+    'attendancePercent': attendancePercent,
+    'score': score,
+    'evaluation': evaluation,
+    'status': status.name,
+    'certificate': certificate?.toJson(),
   };
 
   factory Enrollment.fromJson(Map<String, dynamic> json) => Enrollment(
@@ -1187,9 +1453,31 @@ class Enrollment {
         : _string(json['clientId']),
     studentName: _string(json['studentName']),
     phone: _string(json['phone']),
+    email: _string(json['email']),
+    birthDate: _dateOrNull(json['birthDate']),
+    birthPlace: _string(json['birthPlace']),
+    gender: json['gender'] == null || _string(json['gender']).isEmpty
+        ? null
+        : _enumValue(Gender.values, json['gender'], Gender.autre),
+    address: _string(json['address']),
+    idNumber: _string(json['idNumber']),
+    registrationNumber: _string(json['registrationNumber']),
     enrolledAt: _date(json['enrolledAt']),
     fee: _double(json['fee']),
     note: _string(json['note']),
+    attendancePercent: _int(json['attendancePercent']),
+    score: _doubleOrNull(json['score']),
+    evaluation: _string(json['evaluation']),
+    status: _enumValue(
+      EnrollmentStatus.values,
+      json['status'],
+      EnrollmentStatus.inscrit,
+    ),
+    certificate: json['certificate'] is Map
+        ? TrainingCertificate.fromJson(
+            Map<String, dynamic>.from(json['certificate'] as Map),
+          )
+        : null,
   );
 }
 

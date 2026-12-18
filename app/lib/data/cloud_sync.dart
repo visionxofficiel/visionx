@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/supabase_config.dart';
+import '../models/models.dart';
 
 enum CloudState { disabled, offline, connecting, online, error }
 
@@ -188,6 +189,119 @@ class CloudSync extends ChangeNotifier {
     state = CloudState.online;
     lastError = null;
     _notify();
+  }
+
+  static String? _dateOnly(DateTime? date) {
+    if (date == null) return null;
+    final year = date.year.toString().padLeft(4, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '$year-$month-$day';
+  }
+
+  /// Publie le catalogue des formations pour la page publique du site.
+  ///
+  /// Cette publication est facultative : si les tables publiques n'ont pas
+  /// encore été créées, elle échoue silencieusement sans bloquer la synchro.
+  Future<void> publishTrainingCatalog(
+    List<Training> trainings, {
+    String currency = 'CDF',
+  }) async {
+    if (!isAuthenticated || trainings.isEmpty) return;
+    try {
+      final rows = trainings
+          .map(
+            (training) => <String, dynamic>{
+              'id': training.id,
+              'title': training.title,
+              'category': training.category.label,
+              'level': training.level,
+              'trainer': training.trainer,
+              'schedule': training.schedule,
+              'start_date': _dateOnly(training.startDate),
+              'end_date': _dateOnly(training.endDate),
+              'fee': training.fee,
+              'currency': currency,
+              'capacity': training.capacity,
+              'description': training.description,
+              'active': training.active,
+              'updated_at': DateTime.now().toUtc().toIso8601String(),
+            },
+          )
+          .toList();
+      await client!
+          .from('visionx_public_trainings')
+          .upsert(rows, onConflict: 'id')
+          .timeout(const Duration(seconds: 20));
+    } catch (_) {
+      // Table publique non installée ou réseau indisponible : sans gravité.
+    }
+  }
+
+  /// Enregistre ou met à jour un brevet dans le registre public vérifiable.
+  Future<void> publishCertificate({
+    required Training training,
+    required Enrollment enrollment,
+    required TrainingCertificate certificate,
+    required String publishedBy,
+  }) async {
+    if (!isAuthenticated) {
+      throw StateError('Session Supabase requise pour publier un brevet.');
+    }
+    await client!
+        .from('visionx_certificates')
+        .upsert(<String, dynamic>{
+          'code': certificate.code.trim().toUpperCase(),
+          'certificate_number': certificate.number,
+          'student_name': enrollment.studentName,
+          'training_title': training.title,
+          'certificate_title': training.certificateHeading,
+          'issued_at': certificate.issuedAt.toUtc().toIso8601String(),
+          'score': certificate.score,
+          'mention': certificate.mention,
+          'attendance_percent': certificate.attendancePercent,
+          'revoked': certificate.revoked,
+          'revoked_reason': certificate.revokedReason,
+          'published_at': DateTime.now().toUtc().toIso8601String(),
+          'published_by': publishedBy,
+        }, onConflict: 'code')
+        .timeout(const Duration(seconds: 20));
+  }
+
+  Future<List<Map<String, dynamic>>> fetchRegistrations() async {
+    if (!isAuthenticated) {
+      throw StateError('Session Supabase requise pour lire les demandes.');
+    }
+    final response = await client!
+        .from('visionx_registrations')
+        .select('*')
+        .eq('status', 'nouveau')
+        .order('created_at', ascending: false)
+        .limit(200)
+        .timeout(const Duration(seconds: 25));
+    return (response as List)
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
+  }
+
+  Future<void> updateRegistrationStatus({
+    required String id,
+    required String status,
+    required String processedBy,
+  }) async {
+    if (!isAuthenticated) {
+      throw StateError('Session Supabase requise pour traiter une demande.');
+    }
+    await client!
+        .from('visionx_registrations')
+        .update(<String, dynamic>{
+          'status': status,
+          'processed_at': DateTime.now().toUtc().toIso8601String(),
+          'processed_by': processedBy,
+        })
+        .eq('id', id)
+        .timeout(const Duration(seconds: 20));
   }
 
   void markError(Object error) {

@@ -1,13 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visionx/core/access.dart';
 import 'package:visionx/data/app_store.dart';
 import 'package:visionx/models/models.dart';
+import 'package:visionx/services/pdf_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late AppStore store;
+
+  setUpAll(() async {
+    await initializeDateFormatting('fr_FR');
+  });
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -302,6 +308,147 @@ void main() {
           accountName: 'Compte interdit',
         ),
         throwsStateError,
+      );
+    });
+  });
+
+  group('Formations & brevets', () {
+    test('le brevet exige la note, la présence et le paiement', () async {
+      await store.login('dg', 'visionx');
+      final training = store.addTraining(
+        title: 'Bureautique certifiante',
+        category: TrainingCategory.bureautique,
+        trainer: 'Formateur Test',
+        fee: 50000,
+        capacity: 12,
+        durationHours: 40,
+        program: 'Word, Excel et correspondance professionnelle',
+        passMark: 12,
+        attendanceRequired: 80,
+        requirePaymentForCertificate: true,
+        signatoryName: 'Ir Vincent',
+      );
+      final enrollment = store.enrollStudent(
+        trainingId: training.id,
+        studentName: 'Apprenant Test',
+        phone: '+243 900 000 000',
+        email: 'apprenant@example.com',
+        birthDate: DateTime(2000, 1, 2),
+        birthPlace: 'Bukavu',
+        gender: Gender.homme,
+        address: 'Ibanda, Bukavu',
+        idNumber: 'ID-123',
+      );
+
+      expect(enrollment.registrationNumber, startsWith('INS-'));
+      expect(store.certificateBlocker(enrollment), contains('Note finale'));
+      expect(store.canIssueCertificate(enrollment), isFalse);
+
+      store.updateEnrollment(
+        enrollment.copyWith(score: 11, attendancePercent: 90),
+      );
+      var updated = store.enrollmentById(enrollment.id)!;
+      expect(store.certificateBlocker(updated), contains('Note insuffisante'));
+
+      store.updateEnrollment(
+        updated.copyWith(score: 14, attendancePercent: 70),
+      );
+      updated = store.enrollmentById(enrollment.id)!;
+      expect(store.certificateBlocker(updated), contains('Présence'));
+
+      store.updateEnrollment(
+        updated.copyWith(score: 14, attendancePercent: 90),
+      );
+      updated = store.enrollmentById(enrollment.id)!;
+      expect(store.certificateBlocker(updated), contains('Solde restant'));
+
+      store.addPayment(
+        sourceType: PaymentSource.formation,
+        sourceId: enrollment.id,
+        clientName: enrollment.studentName,
+        label: 'Frais de formation',
+        amount: 50000,
+        method: PaymentMethod.especes,
+      );
+      updated = store.enrollmentById(enrollment.id)!;
+      expect(store.certificateBlocker(updated), isNull);
+      expect(store.canIssueCertificate(updated), isTrue);
+
+      final certificate = store.issueCertificate(
+        enrollmentId: enrollment.id,
+        issuedBy: 'Direction générale',
+      );
+      expect(certificate.number, startsWith('VX-BREVET-'));
+      expect(certificate.code.length, 10);
+      expect(certificate.mention, 'Bien');
+      expect(certificate.attendancePercent, 90);
+      expect(
+        store.enrollmentById(enrollment.id)!.status,
+        EnrollmentStatus.certifie,
+      );
+      expect(
+        store.audits.any((entry) => entry.action == 'Délivrance brevet'),
+        isTrue,
+      );
+      expect(
+        store.certificateByCode(certificate.code)?.number,
+        certificate.number,
+      );
+      final pdf = await PdfService.buildCertificate(
+        enrollment: store.enrollmentById(enrollment.id)!,
+        training: training,
+        certificate: certificate,
+        settings: store.settings,
+      );
+      expect(pdf.length, greaterThan(1000));
+      expect(String.fromCharCodes(pdf.take(4)), '%PDF');
+      expect(
+        () => store.issueCertificate(enrollmentId: enrollment.id),
+        throwsStateError,
+      );
+      expect(store.deleteEnrollment(enrollment.id), isFalse);
+    });
+
+    test('la révocation conserve le brevet et journalise le motif', () async {
+      await store.login('dg', 'visionx');
+      final training = store.addTraining(
+        title: 'Anglais professionnel',
+        category: TrainingCategory.anglais,
+        fee: 0,
+        passMark: 10,
+        attendanceRequired: 50,
+        requirePaymentForCertificate: false,
+      );
+      final enrollment = store.enrollStudent(
+        trainingId: training.id,
+        studentName: 'Apprenante Test',
+        birthDate: DateTime(1999, 5, 6),
+        birthPlace: 'Goma',
+        gender: Gender.femme,
+      );
+      store.updateEnrollment(
+        enrollment.copyWith(score: 17, attendancePercent: 95),
+      );
+      final certificate = store.issueCertificate(
+        enrollmentId: enrollment.id,
+        issuedBy: 'Direction générale',
+      );
+
+      store.revokeCertificate(enrollment.id, reason: 'Erreur de dossier');
+
+      final updated = store.enrollmentById(enrollment.id)!;
+      expect(updated.status, EnrollmentStatus.termine);
+      expect(updated.certificate?.revoked, isTrue);
+      expect(updated.certificate?.revokedReason, 'Erreur de dossier');
+      expect(store.certificateByCode(certificate.code)?.revoked, isTrue);
+      expect(store.certificatesRevokedCount, 1);
+      expect(
+        store.audits.any(
+          (entry) =>
+              entry.action == 'Révocation brevet' &&
+              entry.details.contains('Erreur de dossier'),
+        ),
+        isTrue,
       );
     });
   });

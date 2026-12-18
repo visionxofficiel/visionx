@@ -132,6 +132,19 @@ class AppStore extends ChangeNotifier {
     expenses = _parseList(data['expenses'], Expense.fromJson);
     trainings = _parseList(data['trainings'], Training.fromJson);
     enrollments = _parseList(data['enrollments'], Enrollment.fromJson);
+    final existingRegistrations = enrollments
+        .map((item) => item.registrationNumber)
+        .where((value) => value.trim().isNotEmpty)
+        .toList();
+    for (var index = 0; index < enrollments.length; index++) {
+      if (enrollments[index].registrationNumber.trim().isEmpty) {
+        final number = _nextNumber('INS', existingRegistrations);
+        existingRegistrations.add(number);
+        enrollments[index] = enrollments[index].copyWith(
+          registrationNumber: number,
+        );
+      }
+    }
     projects = _parseList(data['projects'], Project.fromJson);
     invoices = _parseList(data['invoices'], Invoice.fromJson);
     closures = _parseList(data['closures'], CashClosure.fromJson);
@@ -228,6 +241,12 @@ class AppStore extends ChangeNotifier {
       );
       lastCloudSync = CloudSync.instance.lastSync ?? DateTime.now();
       lastCloudError = null;
+      unawaited(
+        CloudSync.instance.publishTrainingCatalog(
+          trainings,
+          currency: settings.currency,
+        ),
+      );
     } catch (error) {
       CloudSync.instance.markError(error);
       lastCloudError = CloudSync.instance.lastError;
@@ -1547,6 +1566,15 @@ class AppStore extends ChangeNotifier {
     required double fee,
     int capacity = 20,
     String description = '',
+    String certificateTitle = 'Brevet de capacité professionnelle',
+    int durationHours = 0,
+    String program = '',
+    double passMark = 10,
+    int attendanceRequired = 80,
+    bool requirePaymentForCertificate = true,
+    String signatoryName = '',
+    String signatoryTitle = 'Directeur Général',
+    String trainerTitle = 'Formateur',
   }) {
     _require(AppModule.trainings);
     if (title.trim().isEmpty) throw StateError('Le titre est obligatoire.');
@@ -1562,6 +1590,21 @@ class AppStore extends ChangeNotifier {
       fee: fee,
       capacity: capacity <= 0 ? 20 : capacity,
       description: description.trim(),
+      certificateTitle: certificateTitle.trim().isEmpty
+          ? 'Brevet de capacité professionnelle'
+          : certificateTitle.trim(),
+      durationHours: durationHours < 0 ? 0 : durationHours,
+      program: program.trim(),
+      passMark: passMark.clamp(0, 20).toDouble(),
+      attendanceRequired: attendanceRequired.clamp(0, 100).toInt(),
+      requirePaymentForCertificate: requirePaymentForCertificate,
+      signatoryName: signatoryName.trim(),
+      signatoryTitle: signatoryTitle.trim().isEmpty
+          ? 'Directeur Général'
+          : signatoryTitle.trim(),
+      trainerTitle: trainerTitle.trim().isEmpty
+          ? 'Formateur'
+          : trainerTitle.trim(),
     );
     trainings.insert(0, training);
     _touch(
@@ -1617,6 +1660,12 @@ class AppStore extends ChangeNotifier {
     required String trainingId,
     required String studentName,
     String phone = '',
+    String email = '',
+    DateTime? birthDate,
+    String birthPlace = '',
+    Gender? gender,
+    String address = '',
+    String idNumber = '',
     String? clientId,
     double? fee,
     String note = '',
@@ -1630,12 +1679,23 @@ class AppStore extends ChangeNotifier {
     if (seatsLeft(training) <= 0) {
       throw StateError('La capacité de cette formation est atteinte.');
     }
+    final registrationNumber = _nextNumber(
+      'INS',
+      enrollments.map((item) => item.registrationNumber),
+    );
     final enrollment = Enrollment(
       id: _id('enrollment'),
       trainingId: trainingId,
       clientId: clientId,
       studentName: studentName.trim(),
       phone: phone.trim(),
+      email: email.trim(),
+      birthDate: birthDate,
+      birthPlace: birthPlace.trim(),
+      gender: gender,
+      address: address.trim(),
+      idNumber: idNumber.trim(),
+      registrationNumber: registrationNumber,
       enrolledAt: DateTime.now(),
       fee: fee ?? training.fee,
       note: note.trim(),
@@ -1645,9 +1705,277 @@ class AppStore extends ChangeNotifier {
       module: 'Formations',
       action: 'Inscription',
       details:
-          '${training.title} • ${enrollment.studentName} • ${formatMoney(enrollment.fee, symbol: settings.currencySymbol)}',
+          '${training.title} • ${enrollment.studentName} • $registrationNumber • ${formatMoney(enrollment.fee, symbol: settings.currencySymbol)}',
     );
     return enrollment;
+  }
+
+  /// Note de 0 à 20 convertie en mention lisible sur le brevet.
+  static String mentionForScore(double score) {
+    if (score >= 18) return 'Excellent';
+    if (score >= 16) return 'Très bien';
+    if (score >= 14) return 'Bien';
+    if (score >= 12) return 'Assez bien';
+    if (score >= 10) return 'Passable';
+    return 'Ajourné';
+  }
+
+  /// Conditions restantes à remplir avant de délivrer le brevet.
+  /// Retourne `null` lorsque le brevet peut être délivré.
+  String? certificateBlocker(Enrollment enrollment) {
+    if (enrollment.certificate != null) return null;
+    final training = trainingById(enrollment.trainingId);
+    if (training == null) return 'Formation introuvable.';
+    if (enrollment.status == EnrollmentStatus.abandonne) {
+      return 'Inscription abandonnée.';
+    }
+    final score = enrollment.score;
+    if (score == null) return 'Note finale manquante.';
+    if (score < training.passMark) {
+      return 'Note insuffisante : minimum ${training.passMark.toStringAsFixed(1)}/20.';
+    }
+    if (enrollment.attendancePercent < training.attendanceRequired) {
+      return 'Présence insuffisante : minimum ${training.attendanceRequired} %.';
+    }
+    if (training.requirePaymentForCertificate) {
+      final remaining =
+          enrollment.fee - paidFor(PaymentSource.formation, enrollment.id);
+      if (remaining > 0.009) {
+        return 'Solde restant : ${formatMoney(remaining, symbol: settings.currencySymbol)}.';
+      }
+    }
+    return null;
+  }
+
+  bool canIssueCertificate(Enrollment enrollment) =>
+      enrollment.certificate == null && certificateBlocker(enrollment) == null;
+
+  TrainingCertificate issueCertificate({
+    required String enrollmentId,
+    String? mention,
+    String? issuedBy,
+    DateTime? issuedAt,
+  }) {
+    _require(AppModule.trainings);
+    final index = enrollments.indexWhere((item) => item.id == enrollmentId);
+    if (index < 0) throw StateError('Inscription introuvable.');
+    final enrollment = enrollments[index];
+    if (enrollment.certificate != null) {
+      throw StateError('Un brevet a déjà été délivré pour cet apprenant.');
+    }
+    final training = trainingById(enrollment.trainingId);
+    if (training == null) throw StateError('Formation introuvable.');
+    final blocker = certificateBlocker(enrollment);
+    if (blocker != null) throw StateError(blocker);
+    final score = enrollment.score!;
+    final number = _nextNumber(
+      'VX-BREVET',
+      enrollments
+          .map((item) => item.certificate?.number ?? '')
+          .where((value) => value.trim().isNotEmpty),
+    );
+    final certificate = TrainingCertificate(
+      number: number,
+      code: _certificateCode(),
+      issuedAt: issuedAt ?? DateTime.now(),
+      score: score,
+      mention: (mention ?? '').trim().isEmpty
+          ? mentionForScore(score)
+          : mention!.trim(),
+      attendancePercent: enrollment.attendancePercent,
+      issuedBy: (issuedBy ?? currentUserName).trim(),
+    );
+    final updated = enrollment.copyWith(
+      status: EnrollmentStatus.certifie,
+      certificate: certificate,
+    );
+    enrollments[index] = updated;
+    _touch(
+      module: 'Formations',
+      action: 'Délivrance brevet',
+      details:
+          '${enrollment.studentName} • ${training.title} • ${certificate.number} • ${certificate.mention}',
+    );
+    _publishCertificate(updated, training, certificate);
+    return certificate;
+  }
+
+  void revokeCertificate(String enrollmentId, {String reason = ''}) {
+    _require(AppModule.trainings);
+    final index = enrollments.indexWhere((item) => item.id == enrollmentId);
+    if (index < 0) throw StateError('Inscription introuvable.');
+    final enrollment = enrollments[index];
+    final certificate = enrollment.certificate;
+    if (certificate == null) throw StateError('Aucun brevet à révoquer.');
+    if (certificate.revoked) throw StateError('Ce brevet est déjà révoqué.');
+    final training = trainingById(enrollment.trainingId);
+    final updatedCertificate = certificate.copyWith(
+      revoked: true,
+      revokedReason: reason.trim(),
+      revokedAt: DateTime.now(),
+    );
+    final updated = enrollment.copyWith(
+      status: EnrollmentStatus.termine,
+      certificate: updatedCertificate,
+    );
+    enrollments[index] = updated;
+    _touch(
+      module: 'Formations',
+      action: 'Révocation brevet',
+      details:
+          '${enrollment.studentName} • ${certificate.number}${reason.trim().isEmpty ? '' : ' • ${reason.trim()}'}',
+    );
+    if (training != null) {
+      _publishCertificate(updated, training, updatedCertificate);
+    }
+  }
+
+  TrainingCertificate? certificateByCode(String code) {
+    final normalized = code.trim().toUpperCase();
+    if (normalized.isEmpty) return null;
+    for (final enrollment in visibleEnrollments) {
+      final certificate = enrollment.certificate;
+      if (certificate != null &&
+          certificate.code.trim().toUpperCase() == normalized) {
+        return certificate;
+      }
+    }
+    return null;
+  }
+
+  void _publishCertificate(
+    Enrollment enrollment,
+    Training training,
+    TrainingCertificate certificate,
+  ) {
+    if (!cloudConnected) return;
+    unawaited(
+      CloudSync.instance
+          .publishCertificate(
+            training: training,
+            enrollment: enrollment,
+            certificate: certificate,
+            publishedBy: currentUserName,
+          )
+          .catchError((_) {}),
+    );
+  }
+
+  Future<int> publishCertificatesToCloud() async {
+    _require(AppModule.trainings);
+    if (!cloudConnected) {
+      throw StateError(
+        'Connectez d’abord Supabase dans Paramètres → Base de données.',
+      );
+    }
+    var count = 0;
+    for (final enrollment in visibleEnrollments) {
+      final certificate = enrollment.certificate;
+      if (certificate == null) continue;
+      final training = trainingById(enrollment.trainingId);
+      if (training == null) continue;
+      await CloudSync.instance.publishCertificate(
+        training: training,
+        enrollment: enrollment,
+        certificate: certificate,
+        publishedBy: currentUserName,
+      );
+      count++;
+    }
+    _touch(
+      module: 'Formations',
+      action: 'Publication registre brevets',
+      details: '$count brevet(s) publié(s) en ligne',
+    );
+    return count;
+  }
+
+  Future<List<Map<String, dynamic>>> fetchOnlineRegistrations() async {
+    _require(AppModule.trainings);
+    if (!cloudConnected) {
+      throw StateError(
+        'Connectez d’abord Supabase dans Paramètres → Base de données.',
+      );
+    }
+    return CloudSync.instance.fetchRegistrations();
+  }
+
+  Future<Enrollment> importOnlineRegistration(
+    Map<String, dynamic> request, {
+    required String trainingId,
+  }) async {
+    _require(AppModule.trainings);
+    final training = trainingById(trainingId);
+    if (training == null) throw StateError('Formation introuvable.');
+    final rawGender = request['gender']?.toString().trim().toLowerCase() ?? '';
+    final gender = switch (rawGender) {
+      'femme' => Gender.femme,
+      'homme' => Gender.homme,
+      'autre' => Gender.autre,
+      _ => null,
+    };
+    final enrollment = enrollStudent(
+      trainingId: trainingId,
+      studentName: request['student_name']?.toString() ?? '',
+      phone: request['phone']?.toString() ?? '',
+      email: request['email']?.toString() ?? '',
+      birthDate: DateTime.tryParse(request['birth_date']?.toString() ?? ''),
+      birthPlace: request['birth_place']?.toString() ?? '',
+      gender: gender,
+      address: request['address']?.toString() ?? '',
+      idNumber: request['id_number']?.toString() ?? '',
+      fee: training.fee,
+      note: request['message']?.toString() ?? '',
+    );
+    final requestId = request['id']?.toString() ?? '';
+    if (requestId.isNotEmpty) {
+      try {
+        await CloudSync.instance.updateRegistrationStatus(
+          id: requestId,
+          status: 'importee',
+          processedBy: currentUserName,
+        );
+      } catch (_) {
+        // L'inscription locale reste valide même si le statut distant échoue.
+      }
+    }
+    _touch(
+      module: 'Formations',
+      action: 'Import demande en ligne',
+      details: '${enrollment.studentName} • ${training.title}',
+    );
+    return enrollment;
+  }
+
+  Future<void> ignoreOnlineRegistration(String id) async {
+    _require(AppModule.trainings);
+    if (id.trim().isEmpty) return;
+    await CloudSync.instance.updateRegistrationStatus(
+      id: id,
+      status: 'ignoree',
+      processedBy: currentUserName,
+    );
+    _touch(
+      module: 'Formations',
+      action: 'Demande en ligne ignorée',
+      details: id,
+    );
+  }
+
+  String _certificateCode() {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    String generate() => List.generate(
+      10,
+      (_) => alphabet[_random.nextInt(alphabet.length)],
+    ).join();
+    var code = generate();
+    while (enrollments.any(
+      (item) =>
+          (item.certificate?.code ?? '').toUpperCase() == code,
+    )) {
+      code = generate();
+    }
+    return code;
   }
 
   void updateEnrollment(Enrollment enrollment) {
@@ -1669,6 +1997,7 @@ class AppStore extends ChangeNotifier {
     if (invoiceFor(PaymentSource.formation, id) != null) return false;
     final enrollment = enrollmentById(id);
     if (enrollment == null) return false;
+    if (enrollment.certificate != null) return false;
     enrollments.removeWhere((item) => item.id == id);
     _touch(
       module: 'Formations',
@@ -2256,6 +2585,25 @@ class AppStore extends ChangeNotifier {
   double get collectedTrainingFees => visiblePayments
       .where((payment) => payment.sourceType == PaymentSource.formation)
       .fold<double>(0, (sum, payment) => sum + payment.amount);
+
+  int get certificatesIssuedCount => visibleEnrollments
+      .where(
+        (enrollment) =>
+            enrollment.certificate != null && !enrollment.certificate!.revoked,
+      )
+      .length;
+
+  int get certificatesRevokedCount => visibleEnrollments
+      .where((enrollment) => enrollment.certificate?.revoked == true)
+      .length;
+
+  int get certificatesPendingCount => visibleEnrollments
+      .where(
+        (enrollment) =>
+            enrollment.certificate == null &&
+            certificateBlocker(enrollment) == null,
+      )
+      .length;
 
   Map<PaymentSource, double> revenueBySource(DateTime start, DateTime end) {
     final result = <PaymentSource, double>{

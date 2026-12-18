@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#02050C" />
+    <meta
+      name="description"
+      content="Vérifiez l’authenticité d’un brevet délivré par VisionX grâce à son code unique."
+    />
+    <title>Vérifier un brevet | VisionX</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Sora:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="icon" type="image/png" href="app/favicon.png" />
+    <link rel="stylesheet" href="visionx-public.css" />
+  </head>
+  <body>
+    <header class="vx-header">
+      <div class="vx-wrap vx-nav">
+        <a class="vx-brand" href="index.html" aria-label="VisionX — accueil">
+          <img src="assets/visionx-wordmark.png" alt="VisionX" />
+        </a>
+        <nav class="vx-links" aria-label="Navigation principale">
+          <a href="index.html">Accueil</a>
+          <a href="portfolio.html">Portfolio</a>
+          <a href="formations.html">Formations</a>
+          <a class="active" href="verifier.html">Vérifier un brevet</a>
+          <a class="vx-cta" href="app/">Ouvrir l’application</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="vx-hero">
+        <div class="vx-wrap">
+          <p class="vx-eyebrow">VisionX • Registre des brevets</p>
+          <h1>Vérifiez l’authenticité d’un brevet en quelques secondes.</h1>
+          <p class="vx-lead">
+            Chaque brevet délivré par VisionX porte un code unique et un QR
+            code. Saisissez le code imprimé sur le brevet pour confirmer le nom
+            de l’apprenant, la formation suivie et le statut du document.
+          </p>
+        </div>
+      </section>
+
+      <section class="vx-section">
+        <div class="vx-wrap">
+          <div class="vx-verify-wrap">
+            <div class="vx-card">
+              <form id="verify-form" class="vx-verify-form" novalidate>
+                <label class="vx-honeypot" for="code-input">Code de vérification</label>
+                <input
+                  id="code-input"
+                  name="code"
+                  type="text"
+                  inputmode="text"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  placeholder="Ex. K7M2QX9P4R"
+                  maxlength="24"
+                  aria-label="Code de vérification"
+                  required
+                />
+                <button id="verify-btn" class="vx-btn vx-btn-primary" type="submit">
+                  Vérifier le brevet
+                </button>
+              </form>
+              <p class="vx-note" style="margin-top: 10px">
+                Le code se trouve sur le brevet, à côté du QR code ou sous la
+                mention « Code de vérification ». Il est composé de lettres et
+                de chiffres.
+              </p>
+              <div id="verify-message" class="vx-alert" role="status" style="margin-top: 14px"></div>
+              <div id="verify-result" class="vx-result" aria-live="polite"></div>
+            </div>
+
+            <aside class="vx-aside" aria-label="À propos de la vérification">
+              <div class="vx-aside-item">
+                <div class="vx-aside-icon">✓</div>
+                <div>
+                  <strong>Un code unique par brevet</strong>
+                  <span>
+                    Le code est délivré par l’application VisionX en même temps
+                    que le numéro de brevet.
+                  </span>
+                </div>
+              </div>
+              <div class="vx-aside-item">
+                <div class="vx-aside-icon">QR</div>
+                <div>
+                  <strong>QR code sur le brevet</strong>
+                  <span>
+                    Scannez le QR code avec votre téléphone pour ouvrir cette
+                    page avec le code déjà renseigné.
+                  </span>
+                </div>
+              </div>
+              <div class="vx-aside-item">
+                <div class="vx-aside-icon">!</div>
+                <div>
+                  <strong>Brevet révoqué</strong>
+                  <span>
+                    Un brevet révoqué reste consultable, mais il est clairement
+                    signalé comme non valide.
+                  </span>
+                </div>
+              </div>
+              <div class="vx-aside-item">
+                <div class="vx-aside-icon">@</div>
+                <div>
+                  <strong>Besoin de vérifier un document ?</strong>
+                  <span>
+                    <a href="mailto:VisionXOffilciel1@gmail.com">VisionXOffilciel1@gmail.com</a><br />
+                    <a href="https://wa.me/993826186" target="_blank" rel="noopener">WhatsApp : 993 826 186</a>
+                  </span>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="vx-footer">
+      <div class="vx-wrap vx-footer-inner">
+        <span>© <span id="year"></span> VisionX — Vérification des brevets de formation.</span>
+        <nav class="vx-footer-links" aria-label="Liens de pied de page">
+          <a href="index.html">Accueil</a>
+          <a href="portfolio.html">Portfolio</a>
+          <a href="formations.html">Formations</a>
+          <a href="verifier.html">Vérifier un brevet</a>
+          <a href="app/">Application</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        const SUPABASE_URL = "https://soqpwqgrepliyvsxitrc.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_oo87kGXdyh4Mv5BD5trg_1vn5kHRs";
+
+        const form = document.getElementById("verify-form");
+        const input = document.getElementById("code-input");
+        const button = document.getElementById("verify-btn");
+        const message = document.getElementById("verify-message");
+        const result = document.getElementById("verify-result");
+
+        document.getElementById("year").textContent = String(new Date().getFullYear());
+
+        function escapeHtml(value) {
+          return String(value == null ? "" : value)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+        }
+
+        function formatDate(value) {
+          if (!value) return "—";
+          const date = new Date(value);
+          if (Number.isNaN(date.getTime())) return escapeHtml(value);
+          return date.toLocaleDateString("fr-FR", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+          });
+        }
+
+        function formatScore(value) {
+          if (value == null || value === "") return "—";
+          const number = Number(value);
+          if (Number.isNaN(number)) return escapeHtml(value);
+          return number.toFixed(2).replace(".", ",") + " / 20";
+        }
+
+        function setMessage(type, text) {
+          if (!text) {
+            message.className = "vx-alert";
+            message.textContent = "";
+            return;
+          }
+          message.className = "vx-alert show " + type;
+          message.textContent = text;
+        }
+
+        function renderCertificate(certificate, code) {
+          const revoked = certificate.revoked === true;
+          const statusClass = revoked ? "revoked" : "valid";
+          const statusLabel = revoked ? "Brevet révoqué" : "Brevet valide";
+          const title = certificate.certificate_title || "Brevet de fin de formation";
+          result.innerHTML =
+            '<div class="vx-result-card ' + statusClass + '">' +
+            '<div class="vx-result-top">' +
+            '<h2 class="vx-result-title">' + escapeHtml(title) + "</h2>" +
+            '<span class="vx-result-status ' + statusClass + '">' +
+            statusLabel +
+            "</span>" +
+            "</div>" +
+            '<dl class="vx-result-grid">' +
+            "<div><dt>Apprenant</dt><dd>" + escapeHtml(certificate.student_name) + "</dd></div>" +
+            "<div><dt>Formation suivie</dt><dd>" + escapeHtml(certificate.training_title) + "</dd></div>" +
+            "<div><dt>Numéro de brevet</dt><dd>" + escapeHtml(certificate.certificate_number) + "</dd></div>" +
+            "<div><dt>Date de délivrance</dt><dd>" + formatDate(certificate.issued_at) + "</dd></div>" +
+            "<div><dt>Note finale</dt><dd>" + formatScore(certificate.score) + "</dd></div>" +
+            "<div><dt>Mention</dt><dd>" + escapeHtml(certificate.mention || "—") + "</dd></div>" +
+            "<div><dt>Assiduité</dt><dd>" + escapeHtml(certificate.attendance_percent) + " %</dd></div>" +
+            "<div><dt>Code de vérification</dt><dd>" + escapeHtml(String(code).toUpperCase()) + "</dd></div>" +
+            "</dl>" +
+            (revoked
+              ? '<p class="vx-alert show error" style="margin-top: 14px">Ce brevet a été révoqué' +
+                (certificate.revoked_reason
+                  ? " — motif : " + escapeHtml(certificate.revoked_reason)
+                  : "") +
+                ".</p>"
+              : "") +
+            '<div class="vx-result-actions">' +
+            '<button type="button" class="vx-btn vx-btn-outline vx-btn-sm" id="print-result">Imprimer cette vérification</button>' +
+            '<a class="vx-btn vx-btn-outline vx-btn-sm" href="formations.html">Voir les formations</a>' +
+            "</div>" +
+            "</div>";
+          const printButton = document.getElementById("print-result");
+          if (printButton) printButton.addEventListener("click", function () { window.print(); });
+        }
+
+        async function verify(rawCode) {
+          const code = String(rawCode || "").trim().toUpperCase();
+          result.innerHTML = "";
+          if (code.length < 6) {
+            setMessage("error", "Saisissez le code complet de vérification (au moins 6 caractères).");
+            return;
+          }
+          setMessage("", "");
+          button.disabled = true;
+          button.textContent = "Vérification…";
+          result.innerHTML = '<div class="vx-loading">Recherche du brevet dans le registre…</div>';
+          try {
+            const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/visionx_verify_certificate", {
+              method: "POST",
+              headers: {
+                apikey: SUPABASE_KEY,
+                Authorization: "Bearer " + SUPABASE_KEY,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ p_code: code }),
+            });
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            const rows = await response.json();
+            if (!Array.isArray(rows) || rows.length === 0) {
+              result.innerHTML = "";
+              setMessage(
+                "error",
+                "Aucun brevet ne correspond à ce code. Vérifiez la saisie ou contactez VisionX."
+              );
+              return;
+            }
+            renderCertificate(rows[0], code);
+            if (window.history && window.history.replaceState) {
+              const url = new URL(window.location.href);
+              url.searchParams.set("code", code);
+              window.history.replaceState({}, "", url.toString());
+            }
+          } catch (error) {
+            result.innerHTML = "";
+            setMessage(
+              "error",
+              "La vérification en ligne est momentanément indisponible. Réessayez dans quelques instants."
+            );
+          } finally {
+            button.disabled = false;
+            button.textContent = "Vérifier le brevet";
+          }
+        }
+
+        form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          verify(input.value);
+        });
+
+        const params = new URLSearchParams(window.location.search);
+        const initialCode = params.get("code");
+        if (initialCode) {
+          input.value = initialCode.trim().toUpperCase();
+          verify(initialCode);
+        }
+      })();
+    </script>
+  </body>
+</html>

@@ -1,17 +1,44 @@
 ﻿# VisionX
 
-Site web officiel VisionX et application de gestion multiservices (Flutter).
+Site portfolio officiel, espace public de formation et application de gestion multiservices (Flutter).
 
 - **Site en ligne** : https://visionxofficiel.github.io/visionx/
+- **Portfolio VisionX** : https://visionxofficiel.github.io/visionx/portfolio.html
+- **Formations & inscription** : https://visionxofficiel.github.io/visionx/formations.html
+- **Vérification d’un brevet** : https://visionxofficiel.github.io/visionx/verifier.html
 - **Application Web** : https://visionxofficiel.github.io/visionx/app/
 - **Téléchargements** : https://github.com/visionxofficiel/visionx/releases/tag/visionx-latest
 
 ## Contenu du dépôt
 
-- **Site web** : `index.html`, `style.css`, `script.js`, `assets/` — publié à la racine de GitHub Pages.
-- **Application de gestion** : `app/` — logiciel Flutter (impression, commandes, caisse, factures, formations, projets, stock, marketing, audit). Voir [`app/README.md`](app/README.md).
+- **Site public** : `index.html` (portfolio de Vincent Bsz), `portfolio.html` (portfolio VisionX), `formations.html` (catalogue et inscription en ligne), `verifier.html` (vérification des brevets), `style.css`, `script.js`, `visionx-public.css` et `assets/`.
+- **Application de gestion** : `app/` — logiciel Flutter (commandes, ventes, caisse, factures, stock, formations, brevets, projets, marketing, audit). Voir [`app/README.md`](app/README.md).
 - **Identité visuelle** : `app/assets/visionx-logo.png`, `visionx-mark.png` et `visionx-wordmark.png` — logo officiel et déclinaisons utilisées par l’interface et les icônes.
-- **Base de données** : `supabase/setup.sql` — script d’initialisation de la base Supabase (tables, RLS, comptes cloud).
+- **Base de données** : `supabase/setup.sql` — script d’initialisation Supabase (état applicatif, allowlist, catalogue public, demandes d’inscription, registre des brevets, RLS et fonction de vérification).
+
+## Pages publiques
+
+| Page | Rôle |
+|---|---|
+| `index.html` | Portfolio de Vincent Bsz et point d’entrée du site |
+| `portfolio.html` | Portfolio moderne VisionX : services, produits, modules, méthode et contact |
+| `formations.html` | Catalogue public et formulaire d’inscription en ligne |
+| `verifier.html` | Vérification d’un brevet par code unique ou QR code |
+| `app/` | Application Flutter compilée pour le Web |
+
+Le site et l’application sont servis depuis le même dépôt GitHub Pages. Les pages publiques se connectent à Supabase avec la clé publishable ; les écritures sont limitées par les politiques RLS.
+
+## Formations & brevets
+
+Le parcours complet est intégré à l’application Flutter :
+
+1. le catalogue des formations actives est publié sur le site public ;
+2. le candidat dépose une demande d’inscription en ligne ;
+3. l’équipe importe la demande dans la formation correspondante ;
+4. l’assiduité, la note finale et les observations sont enregistrées ;
+5. lorsque la note minimale, la présence minimale et, si activé, le paiement intégral sont remplis, le brevet est délivré ;
+6. le brevet reçoit un numéro `VX-BREVET-…`, un code unique, un QR code et une URL de vérification ;
+7. la page `verifier.html` affiche le statut du brevet (valide ou révoqué) sans exposer la table complète.
 
 ## GitHub Pages
 
