@@ -207,7 +207,7 @@ class CloudSync extends ChangeNotifier {
     List<Training> trainings, {
     String currency = 'CDF',
   }) async {
-    if (!isAuthenticated || trainings.isEmpty) return;
+    if (!isAuthenticated) return;
     try {
       final rows = trainings
           .map(
@@ -229,10 +229,27 @@ class CloudSync extends ChangeNotifier {
             },
           )
           .toList();
-      await client!
-          .from('visionx_public_trainings')
-          .upsert(rows, onConflict: 'id')
-          .timeout(const Duration(seconds: 20));
+      if (rows.isNotEmpty) {
+        await client!
+            .from('visionx_public_trainings')
+            .upsert(rows, onConflict: 'id')
+            .timeout(const Duration(seconds: 20));
+      }
+      // Retire du catalogue public les formations supprimées localement.
+      final ids = trainings.map((training) => training.id).toList();
+      if (ids.isEmpty) {
+        await client!
+            .from('visionx_public_trainings')
+            .delete()
+            .neq('id', '')
+            .timeout(const Duration(seconds: 20));
+      } else {
+        await client!
+            .from('visionx_public_trainings')
+            .delete()
+            .not('id', 'in', '(${ids.join(',')})')
+            .timeout(const Duration(seconds: 20));
+      }
     } catch (_) {
       // Table publique non installée ou réseau indisponible : sans gravité.
     }
