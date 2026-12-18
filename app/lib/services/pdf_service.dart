@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -27,7 +25,6 @@ class PdfService {
   static const _night = PdfColor.fromInt(0xFF02050C);
   static const _electric = PdfColor.fromInt(0xFF0060F0);
   static const _deepBlue = PdfColor.fromInt(0xFF0030A0);
-  static const _cyan = PdfColor.fromInt(0xFF00A3FF);
   static const _paper = PdfColor.fromInt(0xFFF7FAFF);
 
   static String _clean(String value) => value
