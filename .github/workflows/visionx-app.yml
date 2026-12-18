@@ -257,7 +257,9 @@ jobs:
   ios:
     name: Application iOS (iPhone, non signée)
     needs: quality
-    runs-on: macos-latest
+    # Runner Intel (x64) : les runners macOS arm64 publics sont saturés et
+    # annulent les jobs restés en file d'attente.
+    runs-on: macos-15-intel
     timeout-minutes: 50
     defaults:
       run:
