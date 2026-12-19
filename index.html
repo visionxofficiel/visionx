@@ -1,365 +1,596 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#071126" />
-    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests" />
-    <title>Ir Vincent Bsz | Votre ingenier pret à vous amener dans l'imaginaire</title>
+    <meta name="theme-color" content="#02050C" />
+    <meta
+      name="description"
+      content="VisionX : applications métiers, plateformes web, gestion intégrée, formations certifiantes et brevets vérifiables. Découvrez nos services, nos produits et notre méthode."
+    />
+    <title>VisionX | Applications métiers, formations et gestion intégrée</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Sora:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css" />
-    <script
-      async
-      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9974764507775738"
-      crossorigin="anonymous"
-    ></script>
-    <meta name="google-adsense-account" content="ca-pub-9974764507775738" />
+    <link rel="icon" type="image/png" href="app/favicon.png" />
+    <link rel="stylesheet" href="visionx-public.css" />
   </head>
-  <body>
-    <div class="page-shell">
-      <header class="topbar">
-        <div class="brand">
-          <span class="brand-mark">Vincent</span>
-          <div>
-            <p class="brand-title">Vincent Bsz</p>
-            <p class="brand-subtitle">Ir dans le digitale et l'entrepreneuriat</p>
-          </div>
-        </div>
-        <nav class="nav-links">
-          <a href="#histoire">Historique</a>
+  <body class="vx-portfolio">
+    <header class="vx-header">
+      <div class="vx-wrap vx-nav">
+        <a class="vx-brand" href="index.html" aria-label="VisionX — accueil">
+          <img src="assets/visionx-wordmark.png" alt="VisionX" />
+        </a>
+        <nav class="vx-links" aria-label="Navigation principale">
+          <a class="active" href="index.html">Accueil</a>
           <a href="#services">Services</a>
-          <a href="#portfolio">Réalisations</a>
-          <a href="portfolio.html">Portfolio VisionX</a>
+          <a href="#realisations">Réalisations</a>
           <a href="formations.html">Formations</a>
-          <a href="verifier.html">Brevets</a>
-          <a href="#expertise">Expertise</a>
-          <a href="#contact">Contact</a>
+          <a href="verifier.html">Vérifier un brevet</a>
+          <a class="vx-cta" href="app/">Ouvrir l’application</a>
         </nav>
-        <a class="nav-cta" href="#contact">une app complète dans une minuté</a>
-      </header>
-
-      <div class="section-heading">
-        <ins class="adsbygoogle"
-             style="display:block"
-             data-ad-client="ca-pub-9974764507775738"
-             data-ad-slot="7195681505"
-             data-ad-format="auto"
-             data-full-width-responsive="true"></ins>
-        <script>
-          (adsbygoogle = window.adsbygoogle || []).push({});
-        </script>
       </div>
+    </header>
 
-      <main>
-        <section class="hero" id="home">
-          <div class="hero-copy">
-            <p class="eyebrow">Vincent Bsz - Partenaire technologique</p>
-            <h1>Votre croissance mérite un système web rapide, sûr et rentable.</h1>
-            <p class="lead">
-              j'aide les entreprises à attirer plus de clients avec des sites performants,
-              une cybersécurité solide et des automatisations qui font gagner du temps chaque jour.
+    <main>
+      <!-- Hero ---------------------------------------------------------- -->
+      <section class="vx-portfolio-hero">
+        <div class="vx-wrap vx-portfolio-hero-grid">
+          <div class="vx-portfolio-copy">
+            <p class="vx-eyebrow">VisionX • Solutions numériques</p>
+            <h1>
+              Nous transformons les idées en
+              <span class="vx-gradient-text">outils numériques</span> qui
+              travaillent pour vous.
+            </h1>
+            <p class="vx-lead">
+              VisionX conçoit des applications métiers, des plateformes de
+              gestion et des expériences web modernes. Notre propre plateforme
+              réunit ventes, stock, caisse, factures, formations, brevets,
+              projets, marketing et pilotage dans un seul écosystème.
             </p>
-
-            <div class="trust-bar">
-              <span>Disponibilité 24/7</span>
-              <span>Livraison rapide</span>
-              <span>Accompagnement humain</span>
+            <div class="vx-portfolio-actions">
+              <a class="vx-btn vx-btn-primary" href="app/">
+                Découvrir l’application
+              </a>
+              <a class="vx-btn vx-btn-outline" href="#contact">
+                Discuter d’un projet
+              </a>
+              <a class="vx-btn vx-btn-ghost" href="formations.html">
+                Voir les formations
+              </a>
             </div>
-
-            <div class="hero-actions">
-              <a class="btn-primary" href="#contact">Demander un devis</a>
-              <a class="btn-ghost" href="#services">Voir mes solutions</a>
-              <a class="btn-secondary" href="portfolio.html">Découvrir VisionX</a>
-            </div>
-
-            <div class="product-offer">
-              <p>Produits prêts à déployer pour aller plus vite sur le marché :</p>
-              <div class="offer-links">
-                <a href="https://BookTube-1r7a.onrender.com" target="_blank" rel="noopener">BookTube</a>
-                <a href="https://LienX.page.gd" target="_blank" rel="noopener">LienX</a>
-                <a href="formations.html">Formations VisionX</a>
-                <a href="verifier.html">Vérifier un brevet</a>
-                <a href="portfolio.html">Portfolio VisionX</a>
-              </div>
-              <a class="btn-secondary" href="#contact">Acheter une solution</a>
-            </div>
-
-            <div class="hero-stats">
-              <div>
-                <strong>98</strong>
-                <span>% de clients satisfaits</span>
-              </div>
-              <div>
-                <strong>24</strong>
-                <span>h max pour une première réponse</span>
-              </div>
-              <div>
-                <strong>150</strong>
-                <span>+ optimisations livrées</span>
-              </div>
+            <div class="vx-badges">
+              <span class="vx-badge">Web & mobile</span>
+              <span class="vx-badge">Gestion intégrée</span>
+              <span class="vx-badge">Formations & brevets</span>
+              <span class="vx-badge">Sécurité & traçabilité</span>
             </div>
           </div>
 
-          <div class="hero-visual">
-            <div class="logo-frame">
-              <img src="assets/PXL_20240719_110215233.PORTRAIT.jpg" alt="vincent - identité visuelle" class="hero-logo" />
-              <div class="float-badge badge-top-left">
-                <span class="badge-icon">AI</span>
-                <span>Automatisation</span>
+          <div class="vx-ui-preview" aria-hidden="true">
+            <div class="vx-ui-glow"></div>
+            <div class="vx-ui-window">
+              <div class="vx-ui-topbar">
+                <span class="vx-ui-dots"><i></i><i></i><i></i></span>
+                <span class="vx-ui-title">VisionX • Tableau de bord</span>
+                <span class="vx-ui-live">Cloud</span>
               </div>
-              <div class="float-badge badge-bottom-left">
-                <span class="badge-icon">SEC</span>
-                <span>Protection avancée</span>
-              </div>
-              <div class="float-badge badge-bottom-left">
-                <span class="badge-icon">WEB</span>
-                <span>Sites qui convertissent</span>
+              <div class="vx-ui-body">
+                <div class="vx-ui-side">
+                  <span class="active">Vue d’ensemble</span>
+                  <span>Commandes</span>
+                  <span>Caisse</span>
+                  <span>Formations</span>
+                  <span>Brevets</span>
+                  <span>Marketing</span>
+                  <span>Audit</span>
+                </div>
+                <div class="vx-ui-main">
+                  <div class="vx-ui-stats">
+                    <div>
+                      <small>Chiffre du jour</small>
+                      <strong>4 850 000 FC</strong>
+                      <em>+12,4 %</em>
+                    </div>
+                    <div>
+                      <small>Brevets délivrés</small>
+                      <strong>128</strong>
+                      <em>Vérifiables</em>
+                    </div>
+                    <div>
+                      <small>Ventes en cours</small>
+                      <strong>36</strong>
+                      <em>5 services</em>
+                    </div>
+                  </div>
+                  <div class="vx-ui-chart">
+                    <div class="vx-ui-chart-head">
+                      <span>Activité de la semaine</span>
+                      <small>Ventes & encaissements</small>
+                    </div>
+                    <div class="vx-ui-bars">
+                      <i style="--h: 42%"></i>
+                      <i style="--h: 64%"></i>
+                      <i style="--h: 51%"></i>
+                      <i style="--h: 82%"></i>
+                      <i style="--h: 69%"></i>
+                      <i style="--h: 93%"></i>
+                      <i style="--h: 76%"></i>
+                    </div>
+                  </div>
+                  <div class="vx-ui-list">
+                    <div>
+                      <span class="vx-ui-dot blue"></span>
+                      <p><strong>Nouvelle inscription</strong><small>Formation bureautique</small></p>
+                      <em>À traiter</em>
+                    </div>
+                    <div>
+                      <span class="vx-ui-dot green"></span>
+                      <p><strong>Paiement enregistré</strong><small>Facture VX-2026-041</small></p>
+                      <em>Confirmé</em>
+                    </div>
+                    <div>
+                      <span class="vx-ui-dot cyan"></span>
+                      <p><strong>Brevet délivré</strong><small>Code vérifiable généré</small></p>
+                      <em>Publié</em>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-            <div class="hero-card">
-              <h3>Ce que vous gagnez avec moi vous le perdre jamais dans votre vie croyait moi</h3>
-              <p>
-                Plus de visibilité, plus de confiance client et moins de problèmes techniques.
-                Nous construisons des solutions claires, mesurables et prêtes à évoluer.
-              </p>
-              <div class="pill-row">
-                <span>Cybersécurité</span>
-                <span>Site web premium</span>
-                <span>Support continu</span>
-              </div>
-            </div>
           </div>
-        </section>
-
-        <section class="history" id="histoire">
-          <div class="section-heading">
-            <span>Notre histoire</span>
-            <h2>Une progression continue, orientée résultats.</h2>
-            <p>
-              passionné de l'informatique avec une ambition simple: offrir des services informatiques fiables,
-              modernes et accessibles. Nous avançons avec une méthode claire et un suivi constant.
-            </p>
-          </div>
-          <div class="history-grid">
-            <article class="history-card">
-              <span class="history-year">2023</span>
-              <h3>Lancement</h3>
-              <p>Démarrage des premières missions en maintenance et support informatique local.</p>
-            </article>
-            <article class="history-card">
-              <span class="history-year">2024</span>
-              <h3>Montée en puissance</h3>
-              <p>Déploiement de projets web et structuration de l'offre cybersécurité.</p>
-            </article>
-            <article class="history-card">
-              <span class="history-year">2025-2026</span>
-              <h3>VisionX Lab</h3>
-              <p>Solutions prêtes à vendre, IA appliquée et ouverture à des partenariats stratégiques.</p>
-            </article>
-          </div>
-        </section>
-
-        <section class="services" id="services">
-          <div class="section-heading">
-            <span>Services clés</span>
-            <h2>Un seul partenaire pour tout votre système digital.</h2>
-            <p>Nous accompagnons PME, startups, ONG et structures en croissance.</p>
-          </div>
-          <div class="service-grid">
-            <article class="service-card">
-              <h3>Cybersécurité</h3>
-              <p>Audit, tests d'intrusion, durcissement, monitoring et réponse aux incidents.</p>
-            </article>
-            <article class="service-card">
-              <h3>Développement web</h3>
-              <p>Sites vitrines, plateformes métiers, e-commerce, API et optimisation UX/UI.</p>
-            </article>
-            <article class="service-card">
-              <h3>Mobile et desktop</h3>
-              <p>Applications Android, iOS, Flutter et desktop selon vos besoins métiers.</p>
-            </article>
-            <article class="service-card">
-              <h3>IA et automatisation</h3>
-              <p>Bots, workflows automatisés et intégrations IA pour accélérer vos opérations.</p>
-            </article>
-            <article class="service-card">
-              <h3>Maintenance et support</h3>
-              <p>Support réactif, sauvegardes, supervision et maintenance préventive continue.</p>
-            </article>
-            <article class="service-card">
-              <h3>Infrastructure et réseau</h3>
-              <p>Serveurs, cloud, VPN, sécurité réseau et continuité d'activité.</p>
-            </article>
-          </div>
-        </section>
-
-        <div class="section-heading">
-          <ins class="adsbygoogle"
-               style="display:block"
-               data-ad-client="ca-pub-9974764507775738"
-               data-ad-slot="7195681505"
-               data-ad-format="auto"
-               data-full-width-responsive="true"></ins>
-          <script>
-            (adsbygoogle = window.adsbygoogle || []).push({});
-          </script>
         </div>
 
-        <section class="portfolio" id="portfolio">
-          <div class="section-heading">
-            <span>Portfolio</span>
-            <h2>Réalisations pensées pour la performance.</h2>
-            <p>Des projets concrets qui améliorent la productivité, la sécurité et l'image de marque.</p>
+        <div class="vx-wrap">
+          <div class="vx-kpi-strip">
+            <div><strong>14</strong><span>modules métiers intégrés</span></div>
+            <div><strong>9</strong><span>profils d’accès cloisonnés</span></div>
+            <div><strong>5</strong><span>plateformes cibles</span></div>
+            <div><strong>100 %</strong><span>des actions journalisées</span></div>
           </div>
-          <div class="project-grid">
-            <article class="project-card">
-              <h3>Plateforme sécurisée</h3>
-              <p>Application web protégée pour la gestion de données sensibles et d'équipes distribuées.</p>
-              <span>Cybersécurité · Web</span>
-            </article>
-            <article class="project-card">
-              <h3>Maintenance intelligente</h3>
-              <p>Suivi prédictif des machines pour anticiper les pannes et réduire les interruptions.</p>
-              <span>Maintenance · Data</span>
-            </article>
-            <article class="project-card">
-              <h3>Automatisation métier</h3>
-              <p>Automatisation de tâches administratives pour gagner du temps et réduire les erreurs.</p>
-              <span>IA · Automatisation</span>
-            </article>
-          </div>
-        </section>
+        </div>
+      </section>
 
-        <section class="testimonials" id="temoignages">
-          <div class="section-heading">
-            <span>Témoignages</span>
-            <h2>Ce que nos clients apprécient le plus.</h2>
-          </div>
-          <div class="testimonials-grid">
-            <article class="testimonial-card">
-              <p>"Notre nouveau site inspire immédiatement confiance et génère plus de demandes qualifiées."</p>
-              <strong>Directeur commercial, PME locale</strong>
-            </article>
-            <article class="testimonial-card">
-              <p>"VisionX a sécurisé notre infrastructure en gardant une approche simple et pédagogique."</p>
-              <strong>Responsable IT, ONG internationale</strong>
-            </article>
-            <article class="testimonial-card">
-              <p>"Support rapide, équipe impliquée et résultats visibles dès les premières semaines."</p>
-              <strong>Fondatrice, startup e-commerce</strong>
-            </article>
-          </div>
-        </section>
-
-        <section class="expertise" id="expertise">
-          <div class="expertise-content">
+      <!-- Services ------------------------------------------------------- -->
+      <section class="vx-section" id="services">
+        <div class="vx-wrap">
+          <div class="vx-section-head">
             <div>
-              <span>Expertise VisionX</span>
-              <h2>Une équipe complète pour vos objectifs business.</h2>
+              <p class="vx-eyebrow">Ce que nous faisons</p>
+              <h2>Des solutions concrètes, pensées pour le terrain.</h2>
               <p>
-                De la stratégie au déploiement, nous maîtrisons toute la chaîne technique et
-                restons disponibles pour la maintenance continue.
+                Du premier échange au déploiement, VisionX accompagne les
+                organisations qui veulent travailler plus vite, mieux suivre
+                leur activité et donner à leurs équipes des outils fiables.
               </p>
-              <div class="checklist">
-                <div>
-                  <strong>Cybersécurité</strong>
-                  <p>Audits, durcissement, supervision, SIEM, réponse aux incidents.</p>
-                </div>
-                <div>
-                  <strong>Développement</strong>
-                  <p>Web, mobile, desktop, API, intégrations et refonte applicative.</p>
-                </div>
-                <div>
-                  <strong>Maintenance</strong>
-                  <p>Support 24/7, sauvegardes, optimisation et gestion de parc.</p>
-                </div>
-                <div>
-                  <strong>Pilotage</strong>
-                  <p>Roadmap, coordination des équipes et suivi des priorités.</p>
-                </div>
-              </div>
             </div>
-            <div class="expertise-panel">
-              <h3>Actions déjà réalisées</h3>
-              <ul>
-                <li>Protection d'infrastructures critiques et audits sécurité.</li>
-                <li>Conception de plateformes web pour PME et startups.</li>
-                <li>Contrats de maintenance pour assurer la continuité.</li>
+          </div>
+
+          <div class="vx-service-grid">
+            <article class="vx-service-card vx-reveal">
+              <div class="vx-service-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 9l3 3-3 3M13 15h4"/></svg>
+              </div>
+              <h3>Applications métiers</h3>
+              <p>
+                Des outils sur mesure pour gérer vos commandes, votre stock,
+                votre caisse, vos clients, vos projets ou vos formations, sur
+                mesure et sans complexité inutile.
+              </p>
+              <ul class="vx-check-list">
+                <li>Web, Android, Windows, Linux</li>
+                <li>Accès par rôle et par service</li>
+                <li>Documents PDF professionnels</li>
               </ul>
-              <div class="cta-box">
-                <h4>Partenariats</h4>
-                <p>Nous recherchons des managers et investisseurs pour accélérer nos produits.</p>
-                <a class="btn-secondary" href="#contact">Discuter d'un partenariat</a>
-              </div>
-            </div>
-          </div>
-        </section>
+            </article>
 
-        <section class="contact" id="contact">
-          <div class="contact-card">
-            <div class="contact-info">
-              <span>Contact direct</span>
-              <h2>Prêt à attirer plus de clients ?</h2>
+            <article class="vx-service-card vx-reveal">
+              <div class="vx-service-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>
+              </div>
+              <h3>Plateformes web & sites</h3>
               <p>
-                Décrivez votre besoin. Nous revenons rapidement avec un plan clair, un budget réaliste
-                et des étapes concrètes.
+                Sites vitrines, espaces publics et portails d’inscription :
+                une présence en ligne rapide, moderne et cohérente avec votre
+                identité.
               </p>
-              <div class="contact-actions">
-                <a class="btn-primary" href="mailto:VisionXOffilciel1@gmail.com">VisionXOffilciel1@gmail.com</a>
-                <a class="btn-ghost" href="https://wa.me/993826186">WhatsApp: 993 826 186</a>
+              <ul class="vx-check-list">
+                <li>Design responsive et accessible</li>
+                <li>Formulaires connectés à votre base</li>
+                <li>Déploiement automatisé et sécurisé</li>
+              </ul>
+            </article>
+
+            <article class="vx-service-card vx-reveal">
+              <div class="vx-service-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
               </div>
-            </div>
-            <form class="contact-form">
-              <label>
-                Nom complet
-                <input type="text" placeholder="Votre nom" required />
-              </label>
-              <label>
-                Email professionnel
-                <input type="email" placeholder="Votre email" required />
-              </label>
-              <label>
-                Votre besoin
-                <textarea rows="4" placeholder="Décrivez votre projet" required></textarea>
-              </label>
-              <button type="submit" class="btn-primary">Envoyer</button>
-              <p class="form-note">Réponse rapide par email ou WhatsApp.</p>
-            </form>
+              <h3>Digitalisation des opérations</h3>
+              <p>
+                Nous transformons vos tableaux, cahiers et processus manuels en
+                flux numériques clairs, mesurables et partageables entre
+                services.
+              </p>
+              <ul class="vx-check-list">
+                <li>Cartographie de vos processus</li>
+                <li>Tableaux de bord et rapports</li>
+                <li>Suivi des dépenses et de la rentabilité</li>
+              </ul>
+            </article>
+
+            <article class="vx-service-card vx-reveal">
+              <div class="vx-service-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5M22 10v6"/></svg>
+              </div>
+              <h3>Formations & brevets</h3>
+              <p>
+                Catalogue public, inscription en ligne, suivi de l’assiduité et
+                des notes, puis délivrance d’un brevet numéroté avec QR code et
+                vérification en ligne.
+              </p>
+              <ul class="vx-check-list">
+                <li>Dossier apprenant complet</li>
+                <li>Critères de réussite paramétrables</li>
+                <li>Brevet vérifiable par code unique</li>
+              </ul>
+            </article>
+
+            <article class="vx-service-card vx-reveal">
+              <div class="vx-service-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1ZM16 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/></svg>
+              </div>
+              <h3>Marketing & communication</h3>
+              <p>
+                Organisation des réseaux sociaux, campagnes, publications et
+                canaux de communication dans un espace partagé entre les
+                personnes concernées.
+              </p>
+              <ul class="vx-check-list">
+                <li>Calendrier de publications</li>
+                <li>Comptes et plateformes centralisés</li>
+                <li>Journalisation des actions</li>
+              </ul>
+            </article>
+
+            <article class="vx-service-card vx-reveal">
+              <div class="vx-service-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+              </div>
+              <h3>Audit, sécurité & maintenance</h3>
+              <p>
+                Nous vérifions la solidité de vos outils, la gestion des accès
+                et la traçabilité des opérations pour protéger votre activité
+                sur le long terme.
+              </p>
+              <ul class="vx-check-list">
+                <li>Journal d’audit et permissions</li>
+                <li>Sauvegardes et synchronisation</li>
+                <li>Maintenance et amélioration continue</li>
+              </ul>
+            </article>
           </div>
-        </section>
-      </main>
-
-      <div class="section-heading">
-        <ins class="adsbygoogle"
-             style="display:block"
-             data-ad-client="ca-pub-9974764507775738"
-             data-ad-slot="7195681505"
-             data-ad-format="auto"
-             data-full-width-responsive="true"></ins>
-        <script>
-          (adsbygoogle = window.adsbygoogle || []).push({});
-        </script>
-      </div>
-
-      <footer class="footer">
-        <div>
-          <p>© <span id="year"></span> VisionX. Tous droits réservés.</p>
-          <p>Services informatiques, cybersécurité, développement et maintenance.</p>
         </div>
-        <div class="footer-links">
-          <a href="#histoire">Historique</a>
+      </section>
+
+      <!-- Réalisations --------------------------------------------------- -->
+      <section class="vx-section" id="realisations">
+        <div class="vx-wrap">
+          <div class="vx-section-head">
+            <div>
+              <p class="vx-eyebrow">Réalisations & produits</p>
+              <h2>Des produits pensés, construits et utilisés.</h2>
+              <p>
+                VisionX n’est pas seulement un prestataire : nous construisons
+                aussi nos propres outils et nous les améliorons en continu.
+              </p>
+            </div>
+          </div>
+
+          <div class="vx-showcase-grid">
+            <article class="vx-showcase-card featured vx-reveal">
+              <div class="vx-showcase-copy">
+                <div class="vx-showcase-tags">
+                  <span class="vx-chip">Produit phare</span>
+                  <span class="vx-chip green">Flutter • Supabase</span>
+                  <span class="vx-chip amber">Multiplateforme</span>
+                </div>
+                <h3>VisionX App</h3>
+                <p>
+                  La plateforme de gestion tout-en-un de VisionX : commandes,
+                  ventes, stock, caisse, factures, clients, projets, personnel,
+                  formations et brevets, marketing, rapports et journal
+                  d’activité. Chaque rôle ne voit que les modules de son
+                  service, tandis que la Direction Générale garde une vue
+                  complète.
+                </p>
+                <ul class="vx-check-list vx-check-list-wide">
+                  <li>Cloisonnement par rôle et par service</li>
+                  <li>Synchronisation cloud et sauvegarde locale</li>
+                  <li>Factures, reçus, bons et rapports en PDF</li>
+                  <li>Journal d’audit sur chaque action</li>
+                </ul>
+                <div class="vx-portfolio-actions">
+                  <a class="vx-btn vx-btn-primary vx-btn-sm" href="app/">
+                    Ouvrir l’application
+                  </a>
+                  <a class="vx-btn vx-btn-outline vx-btn-sm" href="#modules">
+                    Voir les modules
+                  </a>
+                </div>
+              </div>
+              <div class="vx-showcase-visual">
+                <div class="vx-showcase-ring"></div>
+                <div class="vx-module-cloud">
+                  <span>Commandes</span>
+                  <span>POS</span>
+                  <span>Stock</span>
+                  <span>Caisse</span>
+                  <span>Factures</span>
+                  <span>Formations</span>
+                  <span>Brevets</span>
+                  <span>Projets</span>
+                  <span>Clients</span>
+                  <span>Marketing</span>
+                  <span>Audit</span>
+                  <span>Rapports</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="vx-showcase-card vx-reveal">
+              <div class="vx-showcase-tags">
+                <span class="vx-chip">Site public</span>
+                <span class="vx-chip green">Inscription en ligne</span>
+              </div>
+              <h3>Formations & brevets vérifiables</h3>
+              <p>
+                Un parcours complet : catalogue public, demande d’inscription
+                en ligne, import dans l’application, suivi de l’assiduité et de
+                la note finale, délivrance du brevet puis vérification publique
+                par code ou QR code.
+              </p>
+              <div class="vx-portfolio-actions">
+                <a class="vx-btn vx-btn-outline vx-btn-sm" href="formations.html">
+                  Voir les formations
+                </a>
+                <a class="vx-btn vx-btn-ghost vx-btn-sm" href="verifier.html">
+                  Vérifier un brevet
+                </a>
+              </div>
+            </article>
+
+            <article class="vx-showcase-card vx-reveal">
+              <div class="vx-showcase-tags">
+                <span class="vx-chip">Produit</span>
+                <span class="vx-chip amber">Web</span>
+              </div>
+              <h3>BookTube</h3>
+              <p>
+                Une expérience web autour des livres et de la découverte de
+                contenus, pensée pour être simple à utiliser et accessible en
+                ligne.
+              </p>
+              <div class="vx-portfolio-actions">
+                <a
+                  class="vx-btn vx-btn-outline vx-btn-sm"
+                  href="https://BookTube-1r7a.onrender.com"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Découvrir BookTube
+                </a>
+              </div>
+            </article>
+
+            <article class="vx-showcase-card vx-reveal">
+              <div class="vx-showcase-tags">
+                <span class="vx-chip">Produit</span>
+                <span class="vx-chip amber">Lien</span>
+              </div>
+              <h3>LienX</h3>
+              <p>
+                Un outil de gestion de liens conçu pour rassembler et partager
+                plusieurs destinations depuis une seule adresse.
+              </p>
+              <div class="vx-portfolio-actions">
+                <a
+                  class="vx-btn vx-btn-outline vx-btn-sm"
+                  href="https://LienX.page.gd"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Découvrir LienX
+                </a>
+              </div>
+            </article>
+
+            <article class="vx-showcase-card vx-reveal">
+              <div class="vx-showcase-tags">
+                <span class="vx-chip">Service</span>
+                <span class="vx-chip green">Web & mobile</span>
+              </div>
+              <h3>Sites vitrines & espaces publics</h3>
+              <p>
+                Des sites rapides, modernes et responsives pour présenter votre
+                entreprise, vos services et vos produits, avec des formulaires
+                connectés et une identité visuelle cohérente.
+              </p>
+              <div class="vx-portfolio-actions">
+                <a class="vx-btn vx-btn-outline vx-btn-sm" href="#contact">
+                  Discuter de votre projet
+                </a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Modules -------------------------------------------------------- -->
+      <section class="vx-section" id="modules">
+        <div class="vx-wrap">
+          <div class="vx-section-head">
+            <div>
+              <p class="vx-eyebrow">Sous le capot</p>
+              <h2>14 modules, un seul environnement de travail.</h2>
+              <p>
+                Chaque module est conçu pour un usage réel, avec des données
+                partagées entre les services autorisés et une traçabilité
+                complète des opérations.
+              </p>
+            </div>
+          </div>
+
+          <div class="vx-module-grid">
+            <div class="vx-module vx-reveal"><span>01</span><h3>Tableau de bord</h3><p>Vue synthétique de l’activité, des ventes, des formations et des alertes du service.</p></div>
+            <div class="vx-module vx-reveal"><span>02</span><h3>Commandes</h3><p>Suivi des demandes clients, des acomptes, du solde restant et des bons de commande.</p></div>
+            <div class="vx-module vx-reveal"><span>03</span><h3>Ventes & POS</h3><p>Encaissements rapides au comptoir, reçus et mise à jour automatique du stock.</p></div>
+            <div class="vx-module vx-reveal"><span>04</span><h3>Catalogue & stock</h3><p>Produits, services, prix, alertes de stock et disponibilité en temps réel.</p></div>
+            <div class="vx-module vx-reveal"><span>05</span><h3>Formations</h3><p>Catalogue, inscriptions, assiduité, notes, évaluations et délivrance des brevets.</p></div>
+            <div class="vx-module vx-reveal"><span>06</span><h3>Projets</h3><p>Suivi des chantiers et prestations, budgets, avancement et paiements associés.</p></div>
+            <div class="vx-module vx-reveal"><span>07</span><h3>Clients</h3><p>Fiches centralisées, coordonnées, historique des commandes, factures et paiements.</p></div>
+            <div class="vx-module vx-reveal"><span>08</span><h3>Caisse & dépenses</h3><p>Encaissements, sorties, clôtures, théorique de caisse et écarts éventuels.</p></div>
+            <div class="vx-module vx-reveal"><span>09</span><h3>Factures & reçus</h3><p>Génération de documents numérotés et archivage des règlements.</p></div>
+            <div class="vx-module vx-reveal"><span>10</span><h3>Marketing & réseaux</h3><p>Comptes sociaux, calendrier éditorial, campagnes et canaux de communication.</p></div>
+            <div class="vx-module vx-reveal"><span>11</span><h3>Personnel</h3><p>Équipe, rôles, accès aux modules et fiches individuelles.</p></div>
+            <div class="vx-module vx-reveal"><span>12</span><h3>Journal d’activité</h3><p>Chaque action métier est tracée et consultable selon le rôle de l’utilisateur.</p></div>
+            <div class="vx-module vx-reveal"><span>13</span><h3>Rapports</h3><p>Analyses d’activité, chiffre d’affaires, dépenses, caisse et exports PDF.</p></div>
+            <div class="vx-module vx-reveal"><span>14</span><h3>Paramètres</h3><p>Identité de l’entreprise, devise, taux de change, base de données et sauvegardes.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Méthode & engagements ----------------------------------------- -->
+      <section class="vx-section" id="methode">
+        <div class="vx-wrap">
+          <div class="vx-section-head">
+            <div>
+              <p class="vx-eyebrow">Notre méthode</p>
+              <h2>Un processus clair, de l’idée à l’usage.</h2>
+              <p>
+                Nous avançons par étapes courtes et compréhensibles, avec des
+                livrables visibles et des décisions prises ensemble.
+              </p>
+            </div>
+          </div>
+
+          <div class="vx-process-grid">
+            <div class="vx-process-step vx-reveal">
+              <span>01</span>
+              <h3>Écoute & cadrage</h3>
+              <p>Comprendre votre activité, vos priorités, vos contraintes et les personnes qui utiliseront l’outil.</p>
+            </div>
+            <div class="vx-process-step vx-reveal">
+              <span>02</span>
+              <h3>Conception</h3>
+              <p>Définir les parcours, les écrans, les rôles et les règles de gestion avant de construire.</p>
+            </div>
+            <div class="vx-process-step vx-reveal">
+              <span>03</span>
+              <h3>Développement & tests</h3>
+              <p>Construire par blocs, vérifier les droits d’accès et tester chaque parcours important.</p>
+            </div>
+            <div class="vx-process-step vx-reveal">
+              <span>04</span>
+              <h3>Déploiement & suivi</h3>
+              <p>Mettre en ligne, accompagner les utilisateurs et améliorer l’outil avec les retours du terrain.</p>
+            </div>
+          </div>
+
+          <div class="vx-commit-grid">
+            <div class="vx-commit-card vx-reveal">
+              <h3>Clarté</h3>
+              <p>Des interfaces sobres et compréhensibles, même pour les utilisateurs peu familiers avec l’informatique.</p>
+            </div>
+            <div class="vx-commit-card vx-reveal">
+              <h3>Sécurité par conception</h3>
+              <p>Chaque rôle voit uniquement ce qui le concerne, et chaque action importante laisse une trace.</p>
+            </div>
+            <div class="vx-commit-card vx-reveal">
+              <h3>Utilité réelle</h3>
+              <p>Nous partons de vos opérations quotidiennes, pas d’une mode technologique.</p>
+            </div>
+            <div class="vx-commit-card vx-reveal">
+              <h3>Continuité</h3>
+              <p>Le code, les données et la documentation restent organisés pour faciliter les évolutions futures.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contact -------------------------------------------------------- -->
+      <section class="vx-section" id="contact">
+        <div class="vx-wrap">
+          <div class="vx-cta-band vx-reveal">
+            <div class="vx-cta-band-copy">
+              <p class="vx-eyebrow">Parlons de votre projet</p>
+              <h2>Un processus à digitaliser, une application à créer ou une formation à organiser ?</h2>
+              <p>
+                Décrivez votre besoin : nous revenons vers vous avec une
+                proposition claire, un périmètre réaliste et les prochaines
+                étapes.
+              </p>
+            </div>
+            <div class="vx-cta-band-actions">
+              <a class="vx-btn vx-btn-primary" href="mailto:VisionXOffilciel1@gmail.com">
+                Écrire à VisionX
+              </a>
+              <a
+                class="vx-btn vx-btn-outline"
+                href="https://wa.me/993826186"
+                target="_blank"
+                rel="noopener"
+              >
+                WhatsApp : 993 826 186
+              </a>
+              <a class="vx-btn vx-btn-ghost" href="formations.html">
+                Déposer une demande d’inscription
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="vx-footer">
+      <div class="vx-wrap vx-footer-inner">
+        <span>© <span id="year"></span> VisionX — Applications métiers, formations et gestion intégrée.</span>
+        <nav class="vx-footer-links" aria-label="Liens de pied de page">
+          <a href="index.html">Accueil</a>
           <a href="#services">Services</a>
-          <a href="#portfolio">Portfolio</a>
-          <a href="#contact">Contact</a>
-        </div>
-      </footer>
-    </div>
+          <a href="formations.html">Formations</a>
+          <a href="verifier.html">Vérifier un brevet</a>
+          <a href="app/">Application</a>
+        </nav>
+      </div>
+    </footer>
 
-    <script src="script.js"></script>
+    <script>
+      (function () {
+        const year = document.getElementById("year");
+        if (year) year.textContent = String(new Date().getFullYear());
+
+        const items = Array.from(document.querySelectorAll(".vx-reveal"));
+        if (!("IntersectionObserver" in window)) {
+          items.forEach(function (item) { item.classList.add("is-visible"); });
+          return;
+        }
+        const observer = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("is-visible");
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.12 }
+        );
+        items.forEach(function (item) { observer.observe(item); });
+      })();
+    </script>
   </body>
 </html>

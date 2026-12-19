@@ -1,9 +1,8 @@
 ﻿# VisionX
 
-Site portfolio officiel, espace public de formation et application de gestion multiservices (Flutter).
+Site officiel de l’entreprise VisionX, espace public de formation et application de gestion multiservices (Flutter).
 
 - **Site en ligne** : https://visionxofficiel.github.io/visionx/
-- **Portfolio VisionX** : https://visionxofficiel.github.io/visionx/portfolio.html
 - **Formations & inscription** : https://visionxofficiel.github.io/visionx/formations.html
 - **Vérification d’un brevet** : https://visionxofficiel.github.io/visionx/verifier.html
 - **Application Web** : https://visionxofficiel.github.io/visionx/app/
@@ -11,7 +10,7 @@ Site portfolio officiel, espace public de formation et application de gestion mu
 
 ## Contenu du dépôt
 
-- **Site public** : `index.html` (portfolio de Vincent Bsz), `portfolio.html` (portfolio VisionX), `formations.html` (catalogue et inscription en ligne), `verifier.html` (vérification des brevets), `style.css`, `script.js`, `visionx-public.css` et `assets/`.
+- **Site public** : `index.html` (site officiel de l’entreprise VisionX : services, réalisations, modules, méthode et contact), `portfolio.html` (ancienne URL redirigée vers l’accueil), `formations.html` (catalogue et inscription en ligne), `verifier.html` (vérification des brevets), `visionx-public.css` et `assets/`.
 - **Application de gestion** : `app/` — logiciel Flutter (commandes, ventes, caisse, factures, stock, formations, brevets, projets, marketing, audit). Voir [`app/README.md`](app/README.md).
 - **Identité visuelle** : `app/assets/visionx-logo.png`, `visionx-mark.png` et `visionx-wordmark.png` — logo officiel et déclinaisons utilisées par l’interface et les icônes.
 - **Base de données** : `supabase/setup.sql` — script d’initialisation Supabase (état applicatif, allowlist, catalogue public, demandes d’inscription, registre des brevets, RLS et fonction de vérification).
@@ -20,8 +19,8 @@ Site portfolio officiel, espace public de formation et application de gestion mu
 
 | Page | Rôle |
 |---|---|
-| `index.html` | Portfolio de Vincent Bsz et point d’entrée du site |
-| `portfolio.html` | Portfolio moderne VisionX : services, produits, modules, méthode et contact |
+| `index.html` | Site officiel de l’entreprise VisionX : services, réalisations, produits, modules, méthode et contact |
+| `portfolio.html` | Redirection vers `index.html` pour les anciens liens |
 | `formations.html` | Catalogue public et formulaire d’inscription en ligne |
 | `verifier.html` | Vérification d’un brevet par code unique ou QR code |
 | `app/` | Application Flutter compilée pour le Web |
