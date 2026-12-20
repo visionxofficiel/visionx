@@ -1203,6 +1203,11 @@ class Training {
     this.signatoryName = '',
     this.signatoryTitle = 'Directeur Général',
     this.trainerTitle = 'Formateur',
+    this.certificateSection = '',
+    this.certificateOption = '',
+    this.certificateCity = '',
+    this.counterSignatoryName = '',
+    this.counterSignatoryTitle = 'Responsable Pédagogique',
   });
 
   final String id;
@@ -1229,6 +1234,14 @@ class Training {
   final String signatoryTitle;
   final String trainerTitle;
 
+  /// Champs imprimés sur le brevet façon diplôme : section, option, lieu de
+  /// délivrance et contresignataire.
+  final String certificateSection;
+  final String certificateOption;
+  final String certificateCity;
+  final String counterSignatoryName;
+  final String counterSignatoryTitle;
+
   String get certificateHeading => certificateTitle.trim().isEmpty
       ? 'Brevet de capacité professionnelle'
       : certificateTitle.trim();
@@ -1244,6 +1257,11 @@ class Training {
     String? signatoryName,
     String? signatoryTitle,
     String? trainerTitle,
+    String? certificateSection,
+    String? certificateOption,
+    String? certificateCity,
+    String? counterSignatoryName,
+    String? counterSignatoryTitle,
   }) => Training(
     id: id,
     title: title,
@@ -1267,6 +1285,11 @@ class Training {
     signatoryName: signatoryName ?? this.signatoryName,
     signatoryTitle: signatoryTitle ?? this.signatoryTitle,
     trainerTitle: trainerTitle ?? this.trainerTitle,
+    certificateSection: certificateSection ?? this.certificateSection,
+    certificateOption: certificateOption ?? this.certificateOption,
+    certificateCity: certificateCity ?? this.certificateCity,
+    counterSignatoryName: counterSignatoryName ?? this.counterSignatoryName,
+    counterSignatoryTitle: counterSignatoryTitle ?? this.counterSignatoryTitle,
   );
 
   Map<String, dynamic> toJson() => {
@@ -1291,6 +1314,11 @@ class Training {
     'signatoryName': signatoryName,
     'signatoryTitle': signatoryTitle,
     'trainerTitle': trainerTitle,
+    'certificateSection': certificateSection,
+    'certificateOption': certificateOption,
+    'certificateCity': certificateCity,
+    'counterSignatoryName': counterSignatoryName,
+    'counterSignatoryTitle': counterSignatoryTitle,
   };
 
   factory Training.fromJson(Map<String, dynamic> json) => Training(
@@ -1319,8 +1347,7 @@ class Training {
     attendanceRequired: _int(json['attendanceRequired']) <= 0
         ? 80
         : _int(json['attendanceRequired']),
-    requirePaymentForCertificate:
-        json['requirePaymentForCertificate'] == null
+    requirePaymentForCertificate: json['requirePaymentForCertificate'] == null
         ? true
         : _bool(json['requirePaymentForCertificate']),
     signatoryName: _string(json['signatoryName']),
@@ -1330,6 +1357,13 @@ class Training {
     trainerTitle: _string(json['trainerTitle']).trim().isEmpty
         ? 'Formateur'
         : _string(json['trainerTitle']),
+    certificateSection: _string(json['certificateSection']),
+    certificateOption: _string(json['certificateOption']),
+    certificateCity: _string(json['certificateCity']),
+    counterSignatoryName: _string(json['counterSignatoryName']),
+    counterSignatoryTitle: _string(json['counterSignatoryTitle']).trim().isEmpty
+        ? 'Responsable Pédagogique'
+        : _string(json['counterSignatoryTitle']),
   );
 }
 
@@ -1346,6 +1380,7 @@ class Enrollment {
     this.gender,
     this.address = '',
     this.idNumber = '',
+    this.photoData = '',
     this.registrationNumber = '',
     required this.enrolledAt,
     required this.fee,
@@ -1368,6 +1403,7 @@ class Enrollment {
   final Gender? gender;
   final String address;
   final String idNumber;
+  final String photoData;
   final String registrationNumber;
   final DateTime enrolledAt;
   final double fee;
@@ -1392,6 +1428,7 @@ class Enrollment {
     Gender? gender,
     String? address,
     String? idNumber,
+    String? photoData,
     double? fee,
     String? note,
     int? attendancePercent,
@@ -1411,6 +1448,7 @@ class Enrollment {
     gender: gender ?? this.gender,
     address: address ?? this.address,
     idNumber: idNumber ?? this.idNumber,
+    photoData: photoData ?? this.photoData,
     registrationNumber: registrationNumber ?? this.registrationNumber,
     enrolledAt: enrolledAt,
     fee: fee ?? this.fee,
@@ -1434,6 +1472,7 @@ class Enrollment {
     'gender': gender?.name,
     'address': address,
     'idNumber': idNumber,
+    'photoData': photoData,
     'registrationNumber': registrationNumber,
     'enrolledAt': enrolledAt.toIso8601String(),
     'fee': fee,
@@ -1461,6 +1500,7 @@ class Enrollment {
         : _enumValue(Gender.values, json['gender'], Gender.autre),
     address: _string(json['address']),
     idNumber: _string(json['idNumber']),
+    photoData: _string(json['photoData']),
     registrationNumber: _string(json['registrationNumber']),
     enrolledAt: _date(json['enrolledAt']),
     fee: _double(json['fee']),

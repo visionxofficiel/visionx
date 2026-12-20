@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -13,7 +17,11 @@ import 'forms.dart';
 /// Les informations d'identité servent à établir le brevet de fin de
 /// formation ; le numéro d'inscription est attribué automatiquement.
 class EnrollmentFormDialog extends StatefulWidget {
-  const EnrollmentFormDialog({super.key, required this.training, this.enrollment});
+  const EnrollmentFormDialog({
+    super.key,
+    required this.training,
+    this.enrollment,
+  });
 
   final Training training;
   final Enrollment? enrollment;
@@ -34,6 +42,7 @@ class _EnrollmentFormDialogState extends State<EnrollmentFormDialog> {
   DateTime? _birthDate;
   String _genderKey = '';
   String? _clientId;
+  String _photoData = '';
   String? _error;
 
   @override
@@ -53,6 +62,7 @@ class _EnrollmentFormDialogState extends State<EnrollmentFormDialog> {
     _birthDate = enrollment?.birthDate;
     _genderKey = enrollment?.gender?.name ?? '';
     _clientId = enrollment?.clientId;
+    _photoData = enrollment?.photoData ?? '';
   }
 
   @override
@@ -75,6 +85,45 @@ class _EnrollmentFormDialogState extends State<EnrollmentFormDialog> {
     _ => null,
   };
 
+  Uint8List? _photoBytes() {
+    final value = _photoData.trim();
+    if (value.isEmpty) return null;
+    final comma = value.indexOf(',');
+    final raw = value.startsWith('data:') && comma >= 0
+        ? value.substring(comma + 1)
+        : value;
+    try {
+      return base64Decode(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _pickPhoto() async {
+    try {
+      const typeGroup = XTypeGroup(
+        label: 'Photo d’identité',
+        extensions: ['jpg', 'jpeg', 'png'],
+        mimeTypes: ['image/jpeg', 'image/png'],
+      );
+      final file = await openFile(acceptedTypeGroups: [typeGroup]);
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (bytes.length > 1200000) {
+        setState(() => _error = 'La photo doit faire moins de 1,2 Mo.');
+        return;
+      }
+      final name = file.name.toLowerCase();
+      final mime = name.endsWith('.png') ? 'image/png' : 'image/jpeg';
+      setState(() {
+        _photoData = 'data:$mime;base64,${base64Encode(bytes)}';
+        _error = null;
+      });
+    } catch (error) {
+      setState(() => _error = 'Impossible de lire cette photo : $error');
+    }
+  }
+
   void _save() {
     final store = context.read<AppStore>();
     final fee = parseAmount(_fee.text);
@@ -84,6 +133,13 @@ class _EnrollmentFormDialogState extends State<EnrollmentFormDialog> {
     }
     if (_name.text.trim().isEmpty) {
       setState(() => _error = 'Le nom de l’apprenant est obligatoire.');
+      return;
+    }
+    if (_photoData.trim().isEmpty) {
+      setState(
+        () => _error =
+            'Ajoutez une photo d’identité : elle sera imprimée sur le brevet.',
+      );
       return;
     }
     try {
@@ -99,6 +155,7 @@ class _EnrollmentFormDialogState extends State<EnrollmentFormDialog> {
           gender: gender,
           address: _address.text,
           idNumber: _idNumber.text,
+          photoData: _photoData,
           clientId: _clientId,
           fee: fee,
           note: _note.text,
@@ -118,6 +175,7 @@ class _EnrollmentFormDialogState extends State<EnrollmentFormDialog> {
             gender: gender,
             address: _address.text.trim(),
             idNumber: _idNumber.text.trim(),
+            photoData: _photoData,
             registrationNumber: existing.registrationNumber,
             enrolledAt: existing.enrolledAt,
             fee: fee,
@@ -294,6 +352,95 @@ class _EnrollmentFormDialogState extends State<EnrollmentFormDialog> {
           ),
           const SizedBox(height: 18),
           Text(
+            'PHOTO D’IDENTITÉ *',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.7,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 92,
+                height: 112,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.35,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: theme.colorScheme.outlineVariant.withValues(
+                      alpha: 0.6,
+                    ),
+                  ),
+                ),
+                child: _photoBytes() == null
+                    ? Icon(
+                        Icons.person_outline_rounded,
+                        size: 40,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      )
+                    : Image.memory(
+                        _photoBytes()!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Icon(
+                          Icons.broken_image_outlined,
+                          size: 34,
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Photo passeport récente sur fond clair, obligatoire pour '
+                      'établir le brevet. Formats JPG ou PNG, 1,2 Mo maximum.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _pickPhoto,
+                          icon: const Icon(
+                            Icons.add_photo_alternate_outlined,
+                            size: 18,
+                          ),
+                          label: Text(
+                            _photoBytes() == null
+                                ? 'Choisir une photo'
+                                : 'Remplacer la photo',
+                          ),
+                        ),
+                        if (_photoBytes() != null)
+                          TextButton.icon(
+                            onPressed: () => setState(() => _photoData = ''),
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
+                            ),
+                            label: const Text('Retirer'),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(
             'FRAIS & INFORMATIONS',
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
@@ -394,9 +541,8 @@ class _EnrollmentEvaluationDialogState
 
   int? get _attendanceValue => parseIntValue(_attendance.text);
 
-  double? get _scoreValue => _score.text.trim().isEmpty
-      ? null
-      : parseAmount(_score.text);
+  double? get _scoreValue =>
+      _score.text.trim().isEmpty ? null : parseAmount(_score.text);
 
   bool _canIssueLocally(AppStore store) {
     if (widget.enrollment.certificate != null) return false;
@@ -459,7 +605,9 @@ class _EnrollmentEvaluationDialogState
     final store = context.read<AppStore>();
     final attendance = _attendanceValue;
     if (attendance == null || attendance < 0 || attendance > 100) {
-      setState(() => _error = 'Indiquez une assiduité valide entre 0 et 100 %.');
+      setState(
+        () => _error = 'Indiquez une assiduité valide entre 0 et 100 %.',
+      );
       return;
     }
     final rawScore = _score.text.trim();
@@ -482,6 +630,7 @@ class _EnrollmentEvaluationDialogState
         gender: existing.gender,
         address: existing.address,
         idNumber: existing.idNumber,
+        photoData: existing.photoData,
         registrationNumber: existing.registrationNumber,
         enrolledAt: existing.enrolledAt,
         fee: existing.fee,
@@ -524,8 +673,7 @@ class _EnrollmentEvaluationDialogState
     final blocker = locked ? null : _blockerForCurrentValues(store);
     final canIssue = !locked && _canIssueLocally(store);
     final remaining =
-        enrollment.fee -
-        store.paidFor(PaymentSource.formation, enrollment.id);
+        enrollment.fee - store.paidFor(PaymentSource.formation, enrollment.id);
 
     return AppDialog(
       title: 'Évaluation & brevet',
@@ -769,15 +917,18 @@ class _TrainingPickerDialogState extends State<TrainingPickerDialog> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Material(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest
-                      .withValues(alpha: 0.35),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(12),
                   child: ListTile(
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                     leading: CircleAvatar(
-                      backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+                      backgroundColor: AppColors.primary.withValues(
+                        alpha: 0.12,
+                      ),
                       child: Icon(
                         Icons.school_rounded,
                         color: AppColors.primary,

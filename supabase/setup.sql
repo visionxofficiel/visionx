@@ -266,12 +266,16 @@ create table if not exists public.visionx_registrations (
   gender text not null default '',
   address text not null default '',
   id_number text not null default '',
+  photo_data text not null default '',
   message text not null default '',
   status text not null default 'nouveau',
   source text not null default 'site',
   processed_at timestamptz,
   processed_by text
 );
+
+alter table public.visionx_registrations
+  add column if not exists photo_data text not null default '';
 
 alter table public.visionx_registrations enable row level security;
 
@@ -292,6 +296,8 @@ with check (
   and length(message) <= 1000
   and length(address) <= 240
   and length(id_number) <= 80
+  and photo_data like 'data:image/%'
+  and length(photo_data) between 100 and 2000000
 );
 
 drop policy if exists visionx_registrations_member_read on public.visionx_registrations;

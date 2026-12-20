@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -327,7 +330,14 @@ void main() {
         attendanceRequired: 80,
         requirePaymentForCertificate: true,
         signatoryName: 'Ir Vincent',
+        certificateSection: 'Technique',
+        certificateOption: 'Bureautique',
+        certificateCity: 'Bukavu',
+        counterSignatoryName: 'Responsable Pédagogique',
+        counterSignatoryTitle: 'Responsable Pédagogique',
       );
+      final photoData =
+          'data:image/png;base64,${base64Encode(File('assets/visionx-mark.png').readAsBytesSync())}';
       final enrollment = store.enrollStudent(
         trainingId: training.id,
         studentName: 'Apprenant Test',
@@ -338,9 +348,11 @@ void main() {
         gender: Gender.homme,
         address: 'Ibanda, Bukavu',
         idNumber: 'ID-123',
+        photoData: photoData,
       );
 
       expect(enrollment.registrationNumber, startsWith('INS-'));
+      expect(enrollment.photoData, photoData);
       expect(store.certificateBlocker(enrollment), contains('Note finale'));
       expect(store.canIssueCertificate(enrollment), isFalse);
 

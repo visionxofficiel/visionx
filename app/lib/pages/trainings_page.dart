@@ -1020,6 +1020,11 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
   late final TextEditingController _signatoryName;
   late final TextEditingController _signatoryTitle;
   late final TextEditingController _trainerTitle;
+  late final TextEditingController _certificateSection;
+  late final TextEditingController _certificateOption;
+  late final TextEditingController _certificateCity;
+  late final TextEditingController _counterSignatoryName;
+  late final TextEditingController _counterSignatoryTitle;
   late TrainingCategory _category;
   DateTime? _startDate;
   DateTime? _endDate;
@@ -1040,7 +1045,8 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
     _capacity = TextEditingController(text: '${training?.capacity ?? 20}');
     _description = TextEditingController(text: training?.description ?? '');
     _certificateTitle = TextEditingController(
-      text: training?.certificateHeading ?? 'Brevet de capacité professionnelle',
+      text:
+          training?.certificateHeading ?? 'Brevet de capacité professionnelle',
     );
     _durationHours = TextEditingController(
       text: '${training?.durationHours ?? 0}',
@@ -1058,6 +1064,21 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
     );
     _trainerTitle = TextEditingController(
       text: training?.trainerTitle ?? 'Formateur',
+    );
+    _certificateSection = TextEditingController(
+      text: training?.certificateSection ?? '',
+    );
+    _certificateOption = TextEditingController(
+      text: training?.certificateOption ?? '',
+    );
+    _certificateCity = TextEditingController(
+      text: training?.certificateCity ?? '',
+    );
+    _counterSignatoryName = TextEditingController(
+      text: training?.counterSignatoryName ?? '',
+    );
+    _counterSignatoryTitle = TextEditingController(
+      text: training?.counterSignatoryTitle ?? 'Responsable Pédagogique',
     );
     _category = training?.category ?? TrainingCategory.informatique;
     _startDate = training?.startDate;
@@ -1082,6 +1103,11 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
     _signatoryName.dispose();
     _signatoryTitle.dispose();
     _trainerTitle.dispose();
+    _certificateSection.dispose();
+    _certificateOption.dispose();
+    _certificateCity.dispose();
+    _counterSignatoryName.dispose();
+    _counterSignatoryTitle.dispose();
     super.dispose();
   }
 
@@ -1099,12 +1125,17 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
     }
     final passMark = parseAmount(_passMark.text);
     if (passMark == null || passMark < 0 || passMark > 20) {
-      setState(() => _error = 'La note minimale doit être comprise entre 0 et 20.');
+      setState(
+        () => _error = 'La note minimale doit être comprise entre 0 et 20.',
+      );
       return;
     }
     final attendance = parseIntValue(_attendanceRequired.text);
     if (attendance == null || attendance < 0 || attendance > 100) {
-      setState(() => _error = 'La présence minimale doit être comprise entre 0 et 100 %.');
+      setState(
+        () => _error =
+            'La présence minimale doit être comprise entre 0 et 100 %.',
+      );
       return;
     }
     final duration = parseIntValue(_durationHours.text) ?? 0;
@@ -1134,6 +1165,11 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
           signatoryName: _signatoryName.text,
           signatoryTitle: _signatoryTitle.text,
           trainerTitle: _trainerTitle.text,
+          certificateSection: _certificateSection.text,
+          certificateOption: _certificateOption.text,
+          certificateCity: _certificateCity.text,
+          counterSignatoryName: _counterSignatoryName.text,
+          counterSignatoryTitle: _counterSignatoryTitle.text,
         );
       } else {
         final existing = widget.training!;
@@ -1166,6 +1202,13 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
             trainerTitle: _trainerTitle.text.trim().isEmpty
                 ? 'Formateur'
                 : _trainerTitle.text.trim(),
+            certificateSection: _certificateSection.text.trim(),
+            certificateOption: _certificateOption.text.trim(),
+            certificateCity: _certificateCity.text.trim(),
+            counterSignatoryName: _counterSignatoryName.text.trim(),
+            counterSignatoryTitle: _counterSignatoryTitle.text.trim().isEmpty
+                ? 'Responsable Pédagogique'
+                : _counterSignatoryTitle.text.trim(),
           ),
         );
       }
@@ -1311,6 +1354,55 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
           FormGrid(
             children: [
               TextField(
+                controller: _certificateSection,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Section / domaine',
+                  hintText: 'Ex. Technique',
+                  prefixIcon: Icon(Icons.category_outlined, size: 19),
+                ),
+              ),
+              TextField(
+                controller: _certificateOption,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Option / spécialité',
+                  hintText: 'Ex. Informatique',
+                  prefixIcon: Icon(Icons.account_tree_outlined, size: 19),
+                ),
+              ),
+              TextField(
+                controller: _certificateCity,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Lieu de délivrance',
+                  hintText: 'Ex. Kinshasa',
+                  prefixIcon: Icon(Icons.location_on_outlined, size: 19),
+                ),
+              ),
+              TextField(
+                controller: _counterSignatoryName,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Contresignataire',
+                  hintText: 'Nom du responsable pédagogique',
+                  prefixIcon: Icon(Icons.draw_outlined, size: 19),
+                ),
+              ),
+              TextField(
+                controller: _counterSignatoryTitle,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Fonction du contresignataire',
+                  prefixIcon: Icon(Icons.badge_outlined, size: 19),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          FormGrid(
+            children: [
+              TextField(
                 controller: _durationHours,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
@@ -1380,8 +1472,9 @@ class _TrainingFormDialogState extends State<_TrainingFormDialog> {
           const SizedBox(height: 10),
           Container(
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest
-                  .withValues(alpha: 0.35),
+              color: Theme.of(
+                context,
+              ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: Theme.of(

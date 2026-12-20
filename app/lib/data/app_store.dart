@@ -1575,6 +1575,11 @@ class AppStore extends ChangeNotifier {
     String signatoryName = '',
     String signatoryTitle = 'Directeur Général',
     String trainerTitle = 'Formateur',
+    String certificateSection = '',
+    String certificateOption = '',
+    String certificateCity = '',
+    String counterSignatoryName = '',
+    String counterSignatoryTitle = 'Responsable Pédagogique',
   }) {
     _require(AppModule.trainings);
     if (title.trim().isEmpty) throw StateError('Le titre est obligatoire.');
@@ -1605,6 +1610,13 @@ class AppStore extends ChangeNotifier {
       trainerTitle: trainerTitle.trim().isEmpty
           ? 'Formateur'
           : trainerTitle.trim(),
+      certificateSection: certificateSection.trim(),
+      certificateOption: certificateOption.trim(),
+      certificateCity: certificateCity.trim(),
+      counterSignatoryName: counterSignatoryName.trim(),
+      counterSignatoryTitle: counterSignatoryTitle.trim().isEmpty
+          ? 'Responsable Pédagogique'
+          : counterSignatoryTitle.trim(),
     );
     trainings.insert(0, training);
     _touch(
@@ -1666,6 +1678,7 @@ class AppStore extends ChangeNotifier {
     Gender? gender,
     String address = '',
     String idNumber = '',
+    String photoData = '',
     String? clientId,
     double? fee,
     String note = '',
@@ -1695,6 +1708,7 @@ class AppStore extends ChangeNotifier {
       gender: gender,
       address: address.trim(),
       idNumber: idNumber.trim(),
+      photoData: photoData.trim(),
       registrationNumber: registrationNumber,
       enrolledAt: DateTime.now(),
       fee: fee ?? training.fee,
@@ -1924,6 +1938,7 @@ class AppStore extends ChangeNotifier {
       gender: gender,
       address: request['address']?.toString() ?? '',
       idNumber: request['id_number']?.toString() ?? '',
+      photoData: request['photo_data']?.toString() ?? '',
       fee: training.fee,
       note: request['message']?.toString() ?? '',
     );
@@ -1970,8 +1985,7 @@ class AppStore extends ChangeNotifier {
     ).join();
     var code = generate();
     while (enrollments.any(
-      (item) =>
-          (item.certificate?.code ?? '').toUpperCase() == code,
+      (item) => (item.certificate?.code ?? '').toUpperCase() == code,
     )) {
       code = generate();
     }
