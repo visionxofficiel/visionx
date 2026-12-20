@@ -14,7 +14,7 @@ Site officiel de l’entreprise VisionX, espace public de formation et applicati
 - **Site public** : `index.html` (site officiel de l’entreprise VisionX : services, réalisations, modules, méthode et contact), `portfolio.html` (portfolio public VisionX), `formations.html` (catalogue et inscription en ligne), `verifier.html` (vérification des brevets), `visionx-public.css` et `assets/`.
 - **Application de gestion** : `app/` — logiciel Flutter (commandes, ventes, caisse, factures, stock, formations, brevets, projets, marketing, audit). Voir [`app/README.md`](app/README.md).
 - **Identité visuelle** : `app/assets/visionx-logo.png`, `visionx-mark.png` et `visionx-wordmark.png` — logo officiel et déclinaisons utilisées par l’interface et les icônes.
-- **Base de données** : `supabase/setup.sql` — script d’initialisation Supabase (état applicatif, allowlist, catalogue public, demandes d’inscription, registre des brevets, RLS et fonction de vérification).
+- **Base de données** : `supabase/setup.sql` — script d’initialisation complet Supabase (état applicatif, allowlist, catalogue public, demandes d’inscription, registre des brevets, RLS et fonction de vérification). Si la base applicative existe déjà, `supabase/upgrade_public.sql` installe uniquement les tables et fonctions publiques manquantes.
 
 ## Pages publiques
 
