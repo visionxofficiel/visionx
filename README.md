@@ -3,14 +3,15 @@
 Site officiel de l’entreprise VisionX, espace public de formation et application de gestion multiservices (Flutter).
 
 - **Site en ligne** : https://visionxofficiel.github.io/visionx/
+- **Portfolio VisionX** : https://visionxofficiel.github.io/visionx/portfolio.html
 - **Formations & inscription** : https://visionxofficiel.github.io/visionx/formations.html
 - **Vérification d’un brevet** : https://visionxofficiel.github.io/visionx/verifier.html
-- **Application Web** : https://visionxofficiel.github.io/visionx/app/
 - **Téléchargements** : https://github.com/visionxofficiel/visionx/releases/tag/visionx-latest
+- **Accès interne** : l’application de gestion n’est plus liée depuis le site public ; son URL directe est communiquée uniquement à l’équipe.
 
 ## Contenu du dépôt
 
-- **Site public** : `index.html` (site officiel de l’entreprise VisionX : services, réalisations, modules, méthode et contact), `portfolio.html` (ancienne URL redirigée vers l’accueil), `formations.html` (catalogue et inscription en ligne), `verifier.html` (vérification des brevets), `visionx-public.css` et `assets/`.
+- **Site public** : `index.html` (site officiel de l’entreprise VisionX : services, réalisations, modules, méthode et contact), `portfolio.html` (portfolio public VisionX), `formations.html` (catalogue et inscription en ligne), `verifier.html` (vérification des brevets), `visionx-public.css` et `assets/`.
 - **Application de gestion** : `app/` — logiciel Flutter (commandes, ventes, caisse, factures, stock, formations, brevets, projets, marketing, audit). Voir [`app/README.md`](app/README.md).
 - **Identité visuelle** : `app/assets/visionx-logo.png`, `visionx-mark.png` et `visionx-wordmark.png` — logo officiel et déclinaisons utilisées par l’interface et les icônes.
 - **Base de données** : `supabase/setup.sql` — script d’initialisation Supabase (état applicatif, allowlist, catalogue public, demandes d’inscription, registre des brevets, RLS et fonction de vérification).
@@ -20,10 +21,10 @@ Site officiel de l’entreprise VisionX, espace public de formation et applicati
 | Page | Rôle |
 |---|---|
 | `index.html` | Site officiel de l’entreprise VisionX : services, réalisations, produits, modules, méthode et contact |
-| `portfolio.html` | Redirection vers `index.html` pour les anciens liens |
+| `portfolio.html` | Portfolio public VisionX : réalisations, produits, modules et méthode |
 | `formations.html` | Catalogue public et formulaire d’inscription en ligne |
 | `verifier.html` | Vérification d’un brevet par code unique ou QR code |
-| `app/` | Application Flutter compilée pour le Web |
+| `app/` | Application Flutter compilée pour le Web — accès interne non lié depuis le site public (`noindex`) |
 
 Le site et l’application sont servis depuis le même dépôt GitHub Pages. Les pages publiques se connectent à Supabase avec la clé publishable ; les écritures sont limitées par les politiques RLS.
 
