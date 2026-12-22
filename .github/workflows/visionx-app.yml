@@ -15,6 +15,7 @@ on:
       - 'verifier.html'
       - 'portfolio.html'
       - 'visionx-public.css'
+      - 'boutique/**'
       - 'ads.txt'
       - '.nojekyll'
       - 'assets/**'
@@ -138,6 +139,8 @@ jobs:
           cp .nojekyll _site/ 2>/dev/null || true
           cp -r assets _site/
           cp -r app/build/web/. _site/app/
+          mkdir -p _site/boutique
+          cp -r boutique/. _site/boutique/
           (cd app/build/web && zip -r ../../../visionx-web.zip .)
 
       - name: Publier l’archive Web
