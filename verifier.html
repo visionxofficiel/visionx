@@ -220,12 +220,260 @@
                 ".</p>"
               : "") +
             '<div class="vx-result-actions">' +
+            (!revoked
+              ? '<button type="button" class="vx-btn vx-btn-primary vx-btn-sm" id="download-certificate">Télécharger le brevet (PDF)</button>'
+              : "") +
             '<button type="button" class="vx-btn vx-btn-outline vx-btn-sm" id="print-result">Imprimer cette vérification</button>' +
             '<a class="vx-btn vx-btn-outline vx-btn-sm" href="formations.html">Voir les formations</a>' +
             "</div>" +
             "</div>";
           const printButton = document.getElementById("print-result");
           if (printButton) printButton.addEventListener("click", function () { window.print(); });
+          const downloadButton = document.getElementById("download-certificate");
+          if (downloadButton) {
+            downloadButton.addEventListener("click", function () {
+              downloadCertificatePdf(certificate, code, downloadButton);
+            });
+          }
+        }
+
+        function loadScript(src) {
+          return new Promise(function (resolve, reject) {
+            const script = document.createElement("script");
+            script.src = src;
+            script.async = true;
+            script.crossOrigin = "anonymous";
+            script.onload = function () { resolve(); };
+            script.onerror = function () { reject(new Error("Script indisponible : " + src)); };
+            document.head.appendChild(script);
+          });
+        }
+
+        let jsPdfLoader = null;
+        function loadJsPdf() {
+          if (window.jspdf && window.jspdf.jsPDF) {
+            return Promise.resolve(window.jspdf.jsPDF);
+          }
+          if (!jsPdfLoader) {
+            jsPdfLoader = loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")
+              .catch(function () {
+                return loadScript("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js");
+              })
+              .then(function () {
+                if (!window.jspdf || !window.jspdf.jsPDF) {
+                  throw new Error("Générateur PDF indisponible.");
+                }
+                return window.jspdf.jsPDF;
+              })
+              .catch(function (error) {
+                jsPdfLoader = null;
+                throw error;
+              });
+          }
+          return jsPdfLoader;
+        }
+
+        function fitFontSize(doc, text, maxWidth, startSize, minSize) {
+          let size = startSize;
+          doc.setFontSize(size);
+          while (doc.getTextWidth(text) > maxWidth && size > minSize) {
+            size -= 0.5;
+            doc.setFontSize(size);
+          }
+          return size;
+        }
+
+        function safeFilename(value) {
+          return String(value == null ? "" : value)
+            .replace(/[^a-zA-Z0-9_-]+/g, "-")
+            .replace(/^-+|-+$/g, "")
+            .slice(0, 60) || "brevet";
+        }
+
+        function drawInfoBox(doc, x, y, width, height, label, value) {
+          doc.setFillColor(255, 255, 255);
+          doc.setDrawColor(206, 222, 250);
+          doc.setLineWidth(0.35);
+          doc.roundedRect(x, y, width, height, 2, 2, "FD");
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(6);
+          doc.setTextColor(100, 116, 139);
+          doc.text(label.toUpperCase(), x + width / 2, y + 7, { align: "center" });
+          const text = String(value == null || value === "" ? "—" : value);
+          doc.setTextColor(0, 48, 160);
+          fitFontSize(doc, text, width - 6, 9.5, 6.5);
+          doc.text(text, x + width / 2, y + 16, { align: "center" });
+        }
+
+        function buildCertificatePdf(JsPDF, certificate, code) {
+          const doc = new JsPDF({
+            orientation: "landscape",
+            unit: "mm",
+            format: "a4",
+            compress: true,
+          });
+          const pageWidth = doc.internal.pageSize.getWidth();
+          const pageHeight = doc.internal.pageSize.getHeight();
+          const centerX = pageWidth / 2;
+          const normalizedCode = String(code || "").trim().toUpperCase();
+          const certificateNumber = String(certificate.certificate_number || "—").trim();
+          const issuedDate = formatDate(certificate.issued_at);
+          const title = String(certificate.certificate_title || "Brevet de fin de formation").trim().toUpperCase();
+          const studentName = String(certificate.student_name || "—").trim();
+          const trainingTitle = String(certificate.training_title || "—").trim();
+          const score = certificate.score == null || certificate.score === ""
+            ? "—"
+            : Number(certificate.score).toFixed(2).replace(".", ",") + " / 20";
+          const attendance = certificate.attendance_percent == null || certificate.attendance_percent === ""
+            ? "—"
+            : String(certificate.attendance_percent) + " %";
+          const verifyUrl = "https://visionxofficiel.github.io/visionx/verifier.html?code=" + encodeURIComponent(normalizedCode);
+
+          doc.setProperties({
+            title: title + " - " + studentName,
+            subject: "Brevet VisionX vérifié en ligne",
+            author: "VisionX",
+            creator: "VisionX — Registre des brevets",
+          });
+
+          // Papier et cadre
+          doc.setFillColor(247, 250, 255);
+          doc.rect(0, 0, pageWidth, pageHeight, "F");
+          doc.setDrawColor(2, 5, 12);
+          doc.setLineWidth(1.2);
+          doc.roundedRect(9, 8, pageWidth - 18, pageHeight - 16, 2.5, 2.5, "S");
+          doc.setDrawColor(0, 96, 240);
+          doc.setLineWidth(0.45);
+          doc.roundedRect(13, 12, pageWidth - 26, pageHeight - 24, 2, 2, "S");
+
+          // Filigrane
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(68);
+          doc.setTextColor(233, 241, 255);
+          doc.text("VISIONX", centerX, pageHeight - 38, { align: "center", angle: 16 });
+
+          // En-tête
+          doc.setFillColor(2, 5, 12);
+          doc.roundedRect(22, 21, 17, 17, 3, 3, "F");
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(10);
+          doc.setTextColor(255, 255, 255);
+          doc.text("VX", 30.5, 31.5, { align: "center" });
+          doc.setTextColor(0, 48, 160);
+          fitFontSize(doc, "VISIONX", 110, 15.5, 12);
+          doc.text("VISIONX", 43, 28);
+          doc.setTextColor(0, 96, 240);
+          doc.setFontSize(6.6);
+          doc.text("CENTRE DE FORMATION PROFESSIONNELLE", 43, 34);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(8.2);
+          doc.setTextColor(0, 48, 160);
+          doc.text("N° " + certificateNumber, pageWidth - 22, 26, { align: "right" });
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(7.2);
+          doc.setTextColor(100, 116, 139);
+          doc.text("Délivré le " + issuedDate, pageWidth - 22, 32, { align: "right" });
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(7.4);
+          doc.setTextColor(0, 96, 240);
+          doc.text("Code : " + normalizedCode, pageWidth - 22, 38, { align: "right" });
+
+          doc.setDrawColor(0, 96, 240);
+          doc.setLineWidth(0.8);
+          doc.line(20, 43, pageWidth - 20, 43);
+
+          // Titre
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(0, 48, 160);
+          fitFontSize(doc, title, pageWidth - 62, 22, 13);
+          doc.text(title, centerX, 57, { align: "center" });
+          doc.setFontSize(7.4);
+          doc.setTextColor(100, 116, 139);
+          doc.text("CERTIFICAT DE FIN DE FORMATION • VISIONX", centerX, 63.5, { align: "center" });
+
+          // Identité et formation
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(9.3);
+          doc.setTextColor(15, 23, 42);
+          doc.text("Le registre public des brevets VisionX atteste que", centerX, 75, { align: "center" });
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(0, 48, 160);
+          fitFontSize(doc, studentName, pageWidth - 62, 21, 12);
+          doc.text(studentName, centerX, 90, { align: "center" });
+          doc.setDrawColor(0, 96, 240);
+          doc.setLineWidth(0.4);
+          doc.line(50, 94, pageWidth - 50, 94);
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(8);
+          doc.setTextColor(100, 116, 139);
+          doc.text("A SUIVI LA FORMATION", centerX, 101, { align: "center" });
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(12.2);
+          doc.setTextColor(15, 23, 42);
+          const trainingLines = doc.splitTextToSize(trainingTitle, pageWidth - 76).slice(0, 2);
+          doc.text(trainingLines, centerX, 109, { align: "center" });
+
+          // Informations clés
+          const boxWidth = 48;
+          const gap = 5;
+          const boxesWidth = boxWidth * 5 + gap * 4;
+          const boxStartX = (pageWidth - boxesWidth) / 2;
+          const boxY = 124;
+          const boxHeight = 25;
+          const boxes = [
+            ["Note finale", score],
+            ["Mention", certificate.mention || "—"],
+            ["Assiduité", attendance],
+            ["Délivrance", issuedDate],
+            ["Code de vérification", normalizedCode],
+          ];
+          boxes.forEach(function (item, index) {
+            drawInfoBox(doc, boxStartX + index * (boxWidth + gap), boxY, boxWidth, boxHeight, item[0], item[1]);
+          });
+
+          // Vérification et pied de page
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(8);
+          doc.setTextColor(100, 116, 139);
+          doc.text("Brevet enregistré au registre public VisionX — vérifiable en ligne :", centerX, 161, { align: "center" });
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(0, 96, 240);
+          fitFontSize(doc, verifyUrl, pageWidth - 48, 8, 6);
+          doc.text(verifyUrl, centerX, 167, { align: "center" });
+
+          doc.setDrawColor(206, 222, 250);
+          doc.setLineWidth(0.35);
+          doc.line(20, 175, pageWidth - 20, 175);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(7);
+          doc.setTextColor(21, 128, 61);
+          doc.text("STATUT : BREVET VALIDE", 22, 184);
+          doc.setFont("helvetica", "normal");
+          doc.setTextColor(100, 116, 139);
+          doc.text("VisionX • Registre des brevets", centerX, 184, { align: "center" });
+          doc.text("Copie générée le " + new Date().toLocaleDateString("fr-FR"), pageWidth - 22, 184, { align: "right" });
+
+          return doc;
+        }
+
+        async function downloadCertificatePdf(certificate, code, trigger) {
+          const originalLabel = trigger.textContent;
+          trigger.disabled = true;
+          trigger.textContent = "Préparation du PDF…";
+          try {
+            const JsPDF = await loadJsPdf();
+            const doc = buildCertificatePdf(JsPDF, certificate, code);
+            const baseName = safeFilename(certificate.certificate_number || code);
+            doc.save("brevet-" + baseName + ".pdf");
+          } catch (error) {
+            setMessage(
+              "error",
+              "Le téléchargement du brevet est momentanément indisponible. Vérifiez votre connexion puis réessayez."
+            );
+          } finally {
+            trigger.disabled = false;
+            trigger.textContent = originalLabel;
+          }
         }
 
         async function verify(rawCode) {
