@@ -307,10 +307,7 @@ class _AppShellState extends State<AppShell> {
                 switchOutCurve: Curves.easeInCubic,
                 layoutBuilder: (currentChild, previousChildren) => Stack(
                   fit: StackFit.expand,
-                  children: [
-                    ...previousChildren,
-                    if (currentChild != null) currentChild,
-                  ],
+                  children: [...previousChildren, ?currentChild],
                 ),
                 transitionBuilder: (child, animation) {
                   final position = Tween<Offset>(

@@ -177,7 +177,7 @@ class _LoginPageState extends State<LoginPage> {
               switchOutCurve: Curves.easeInCubic,
               transitionBuilder: (child, animation) => SizeTransition(
                 sizeFactor: animation,
-                axisAlignment: -1,
+                alignment: Alignment.topCenter,
                 child: FadeTransition(opacity: animation, child: child),
               ),
               child: _error == null
