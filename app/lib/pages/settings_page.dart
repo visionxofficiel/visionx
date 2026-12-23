@@ -536,7 +536,7 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: 12),
               InfoBanner(
                 message:
-                    'Les comptes cloud utilisent l’adresse <identifiant>@visionx.app (ex. dg@visionx.app). Le script supabase/setup.sql crée les comptes et protège les données.',
+                    'Les comptes cloud utilisent l’adresse <identifiant>@visionx.app. Le script supabase/setup.sql crée les comptes et protège les données.',
                 icon: Icons.lock_outline_rounded,
                 color: AppColors.primary,
               ),
@@ -895,7 +895,7 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: 12),
               const InfoBanner(
                 message:
-                    'Comptes par défaut : dg, caisse, travaux, secretariat, communication — email <identifiant>@visionx.app. Modifiez les mots de passe après la première connexion.',
+                    'Utilisez l’adresse <identifiant>@visionx.app associée à votre compte Supabase. Ne partagez jamais vos identifiants.',
                 icon: Icons.info_outline_rounded,
                 color: AppColors.primary,
               ),
