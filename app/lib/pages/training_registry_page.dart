@@ -497,10 +497,10 @@ class _RegistrationTile extends StatelessWidget {
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(
-                        Icons.workspace_premium_outlined,
+                        Icons.download_rounded,
                         size: 18,
                       ),
-                      title: Text('Aperçu du brevet'),
+                      title: Text('Télécharger le brevet (PDF)'),
                     ),
                   ),
                 const PopupMenuItem(
@@ -895,22 +895,31 @@ class _CertificateTile extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 8),
-            Row(
+            Text(
+              'Délivré par ${certificate.issuedBy}'
+              '${certificate.revokedAt == null ? '' : ' • Révoqué le ${formatDate(certificate.revokedAt)}'}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
-                  child: Text(
-                    'Délivré par ${certificate.issuedBy}'
-                    '${certificate.revokedAt == null ? '' : ' • Révoqué le ${formatDate(certificate.revokedAt)}'}',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Aperçu / imprimer le brevet',
+                OutlinedButton.icon(
                   onPressed: () =>
                       _printCertificatePdf(context, entry.enrollment),
-                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const Icon(Icons.download_rounded, size: 17),
+                  label: const Text('Télécharger le brevet'),
                 ),
                 IconButton(
                   tooltip: 'Copier le code de vérification',

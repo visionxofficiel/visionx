@@ -822,6 +822,21 @@ class _EnrollmentRow extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                if (certificate != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: TextButton.icon(
+                      onPressed: onCertificate,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: const Size(0, 28),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      icon: const Icon(Icons.download_rounded, size: 16),
+                      label: const Text('Télécharger le brevet'),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -913,8 +928,8 @@ class _EnrollmentRow extends StatelessWidget {
                   child: ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.workspace_premium_outlined, size: 18),
-                    title: Text('Aperçu du brevet'),
+                    leading: Icon(Icons.download_rounded, size: 18),
+                    title: Text('Télécharger le brevet (PDF)'),
                   ),
                 ),
               const PopupMenuDivider(),
