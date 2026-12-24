@@ -74,7 +74,7 @@ Chaque rôle ne voit que les modules de son service. Le DG conserve la vue compl
 - **Caisse & dépenses** : encaissements, moyens de paiement, dépenses justifiées, clôture journalière, écart de caisse et rapports PDF.
 - **Factures** : factures générées depuis chaque activité, suivi des soldes, génération groupée des factures manquantes, impression PDF et encaissement.
 - **Marketing & communication** : comptes et pages sociales, publications planifiées, campagnes, moyens de communication et indicateurs de présence. Accès réservé au DG, au Chef des travaux et au Porte-parole.
-- **Personnel** : comptes, rôles, activation/suspension, réinitialisation des mots de passe ; le DG gère toute l’équipe, chaque personne peut modifier sa propre fiche. Suppression impossible sur son propre compte.
+- **Personnel** : comptes, rôles, activation/suspension, réinitialisation des mots de passe et cartes de membre ; le DG gère toute l’équipe, chaque personne peut modifier sa propre fiche. Suppression impossible sur son propre compte.
 - **Journal d’audit** : qui a fait quoi et quand ; recherche, filtres par module/utilisateur/période, détail des entrées et export PDF. Hors DG, seules les actions de la personne connectée sont visibles.
 - **Paramètres** : identité de l’entreprise, devise CDF/USD/EUR, taux de change, thème, démonstration, sauvegarde/restauration JSON, synchronisation Supabase et réinitialisations.
 
@@ -102,6 +102,10 @@ Le module Formations comporte désormais :
 - une page publique `verifier.html` qui interroge uniquement la fonction RPC `visionx_verify_certificate`.
 
 Les PDF de brevet sont générés en A4 paysage avec le logo officiel, les signatures, la mention, le numéro, le code et le QR code de vérification.
+
+## Cartes de membre
+
+Dans **Personnel**, le DG peut générer la carte de membre PDF d’un employé (recto et verso sur une page A4 paysage). La fiche personnel comporte la fonction, le département, le matricule, la photo passeport avec aperçu et les boutons **Ajouter / Modifier la photo** et **Retirer**. La carte reprend le logo, la photo, le QR code de contact, le matricule, la fonction, le département, les dates de délivrance et d’expiration, ainsi que les coordonnées de l’entreprise. Chaque génération est inscrite dans le journal d’audit.
 
 ## Base de données Supabase
 
