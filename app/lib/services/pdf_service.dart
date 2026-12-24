@@ -1782,4 +1782,675 @@ class PdfService {
       settings: settings,
     ),
   );
+
+  // -------------------------------------------------------------------------
+  // Carte de membre du personnel
+  // -------------------------------------------------------------------------
+
+  static Future<Uint8List> buildMemberCard({
+    required AppUser user,
+    required AppSettings settings,
+    DateTime? issuedAt,
+  }) async {
+    final logoData = await rootBundle.load('assets/visionx-mark.png');
+    final logo = pw.MemoryImage(logoData.buffer.asUint8List());
+    pw.MemoryImage? photo;
+    final photoBytes = _photoBytes(user.photoData);
+    if (photoBytes != null) {
+      try {
+        photo = pw.MemoryImage(photoBytes);
+      } catch (_) {
+        photo = null;
+      }
+    }
+
+    final issued = issuedAt ?? DateTime.now();
+    final expires = DateTime(issued.year + 1, issued.month, issued.day);
+    final fullName = user.name.trim().isEmpty ? 'Membre' : user.name.trim();
+    final position = user.jobTitle.trim().isEmpty
+        ? user.role.defaultJobTitle
+        : user.jobTitle.trim();
+    final department = user.department.trim().isEmpty
+        ? user.role.defaultDepartment
+        : user.department.trim();
+    final matricule = user.matricule.trim().isEmpty
+        ? 'VX-${user.createdAt.year}-001'
+        : user.matricule.trim();
+    final employeePhone = user.phone.trim();
+    final address = settings.address.trim();
+    final phone = settings.phone.trim();
+    final email = settings.email.trim();
+    final website = settings.website.trim();
+    final qrData = [
+      'BEGIN:VCARD',
+      'VERSION:3.0',
+      'FN:$fullName',
+      'ORG:${settings.companyName}',
+      'TITLE:$position',
+      'NOTE:Matricule $matricule - $department',
+      if (employeePhone.isNotEmpty) 'TEL:$employeePhone',
+      if (email.isNotEmpty) 'EMAIL:$email',
+      'END:VCARD',
+    ].join('\n');
+
+    const cardBg = PdfColor.fromInt(0xFF050B18);
+    const cardPanel = PdfColor.fromInt(0xFF0B1D3A);
+    const cardPanelSoft = PdfColor.fromInt(0xFF102A50);
+    const cardBlue = PdfColor.fromInt(0xFF1469F5);
+    const cardCyan = PdfColor.fromInt(0xFF63CCFF);
+    const cardLine = PdfColor.fromInt(0xFF234A80);
+    const cardText = PdfColor.fromInt(0xFFF4F8FF);
+    const cardMuted = PdfColor.fromInt(0xFF9BB4D6);
+    const cardWidth = 340.0;
+    const cardHeight = 214.0;
+
+    pw.Widget cardShell({required pw.Widget child}) => pw.Container(
+      width: cardWidth,
+      height: cardHeight,
+      decoration: pw.BoxDecoration(
+        color: cardBg,
+        borderRadius: pw.BorderRadius.circular(13),
+        border: pw.Border.all(color: cardLine, width: 0.9),
+      ),
+      child: child,
+    );
+
+    pw.Widget infoTile(String label, String value) => pw.Container(
+      padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+      decoration: pw.BoxDecoration(
+        color: cardPanel,
+        borderRadius: pw.BorderRadius.circular(5),
+        border: pw.Border.all(color: cardLine, width: 0.5),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          _text(label, size: 4.1, bold: true, color: cardMuted, maxLines: 1),
+          pw.SizedBox(height: 1.5),
+          _text(value, size: 5.7, bold: true, color: cardText, maxLines: 1),
+        ],
+      ),
+    );
+
+    pw.Widget backLine(String label, String value) => pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 4),
+      child: pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.SizedBox(
+            width: 47,
+            child: _text(
+              label,
+              size: 4.3,
+              bold: true,
+              color: cardMuted,
+              maxLines: 1,
+            ),
+          ),
+          pw.Expanded(
+            child: _text(value, size: 5.5, color: cardText, maxLines: 2),
+          ),
+        ],
+      ),
+    );
+
+    pw.Widget header({String? badge}) => pw.Row(
+      children: [
+        pw.Container(
+          width: 24,
+          height: 24,
+          padding: const pw.EdgeInsets.all(3),
+          decoration: pw.BoxDecoration(
+            color: PdfColors.white,
+            borderRadius: pw.BorderRadius.circular(5),
+          ),
+          child: pw.Image(logo, fit: pw.BoxFit.contain),
+        ),
+        pw.SizedBox(width: 6),
+        pw.Expanded(
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              _text(
+                settings.companyName.toUpperCase(),
+                size: 10.2,
+                bold: true,
+                color: cardText,
+                maxLines: 1,
+              ),
+              _text(
+                'CARTE DE MEMBRE',
+                size: 5,
+                bold: true,
+                color: cardCyan,
+                maxLines: 1,
+              ),
+            ],
+          ),
+        ),
+        if (badge != null) ...[
+          pw.SizedBox(width: 6),
+          pw.Container(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            decoration: pw.BoxDecoration(
+              color: cardBlue,
+              borderRadius: pw.BorderRadius.circular(8),
+            ),
+            child: _text(
+              badge,
+              size: 4.8,
+              bold: true,
+              color: PdfColors.white,
+              maxLines: 1,
+            ),
+          ),
+        ],
+      ],
+    );
+
+    pw.Widget frontCard() => cardShell(
+      child: pw.Stack(
+        children: [
+          pw.Positioned(
+            top: 0,
+            right: 0,
+            child: pw.Container(
+              width: 120,
+              height: 120,
+              decoration: const pw.BoxDecoration(
+                color: cardPanel,
+                shape: pw.BoxShape.circle,
+              ),
+            ),
+          ),
+          pw.Positioned(
+            top: 28,
+            right: 28,
+            child: pw.Container(
+              width: 64,
+              height: 64,
+              decoration: const pw.BoxDecoration(
+                color: cardPanelSoft,
+                shape: pw.BoxShape.circle,
+              ),
+            ),
+          ),
+          pw.Positioned(
+            bottom: 0,
+            left: 0,
+            child: pw.Container(
+              width: 86,
+              height: 86,
+              decoration: const pw.BoxDecoration(
+                color: PdfColor.fromInt(0xFF08162C),
+                shape: pw.BoxShape.circle,
+              ),
+            ),
+          ),
+          pw.Positioned.fill(
+            child: pw.Padding(
+              padding: const pw.EdgeInsets.all(13),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+                children: [
+                  header(badge: 'MEMBRE'),
+                  pw.SizedBox(height: 9),
+                  pw.Expanded(
+                    child: pw.Row(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Expanded(
+                          child: pw.Column(
+                            crossAxisAlignment: pw.CrossAxisAlignment.start,
+                            children: [
+                              _text(
+                                fullName.toUpperCase(),
+                                size: 13.5,
+                                bold: true,
+                                color: cardText,
+                                maxLines: 2,
+                              ),
+                              pw.SizedBox(height: 2),
+                              _text(
+                                position,
+                                size: 7.2,
+                                bold: true,
+                                color: cardCyan,
+                                maxLines: 2,
+                              ),
+                              pw.SizedBox(height: 3),
+                              pw.Row(
+                                children: [
+                                  pw.Container(
+                                    width: 4,
+                                    height: 4,
+                                    decoration: const pw.BoxDecoration(
+                                      color: cardCyan,
+                                      shape: pw.BoxShape.circle,
+                                    ),
+                                  ),
+                                  pw.SizedBox(width: 4),
+                                  pw.Expanded(
+                                    child: _text(
+                                      'Département : $department',
+                                      size: 5.4,
+                                      color: cardMuted,
+                                      maxLines: 1,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              pw.Spacer(),
+                              pw.Row(
+                                children: [
+                                  pw.Expanded(
+                                    child: infoTile('MATRICULE', matricule),
+                                  ),
+                                  pw.SizedBox(width: 4),
+                                  pw.Expanded(
+                                    child: infoTile(
+                                      'DÉLIVRÉE LE',
+                                      _clean(formatDate(issued)),
+                                    ),
+                                  ),
+                                  pw.SizedBox(width: 4),
+                                  pw.Expanded(
+                                    child: infoTile(
+                                      'EXPIRE LE',
+                                      _clean(formatDate(expires)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              pw.SizedBox(height: 6),
+                              pw.Row(
+                                crossAxisAlignment: pw.CrossAxisAlignment.end,
+                                children: [
+                                  pw.Column(
+                                    crossAxisAlignment:
+                                        pw.CrossAxisAlignment.start,
+                                    children: [
+                                      _text(
+                                        'Signature du titulaire',
+                                        size: 4.4,
+                                        color: cardMuted,
+                                        maxLines: 1,
+                                      ),
+                                      pw.SizedBox(height: 8),
+                                      pw.Container(
+                                        width: 72,
+                                        height: 0.6,
+                                        color: cardMuted,
+                                      ),
+                                      pw.SizedBox(height: 2),
+                                      _text(
+                                        'Direction Générale',
+                                        size: 4.7,
+                                        bold: true,
+                                        color: cardText,
+                                        maxLines: 1,
+                                      ),
+                                    ],
+                                  ),
+                                  pw.Spacer(),
+                                  _text(
+                                    'Innover - Développer - Réussir',
+                                    size: 4.5,
+                                    color: cardCyan,
+                                    align: pw.TextAlign.right,
+                                    maxLines: 1,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        pw.SizedBox(width: 8),
+                        pw.Column(
+                          mainAxisSize: pw.MainAxisSize.min,
+                          children: [
+                            pw.Container(
+                              width: 70,
+                              height: 90,
+                              padding: const pw.EdgeInsets.all(2.5),
+                              decoration: pw.BoxDecoration(
+                                color: PdfColors.white,
+                                borderRadius: pw.BorderRadius.circular(5),
+                                border: pw.Border.all(
+                                  color: cardCyan,
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: photo == null
+                                  ? pw.Container(
+                                      color: cardPanelSoft,
+                                      alignment: pw.Alignment.center,
+                                      child: _text(
+                                        'PHOTO\nPASSEPORT',
+                                        size: 5,
+                                        bold: true,
+                                        color: cardMuted,
+                                        align: pw.TextAlign.center,
+                                        maxLines: 2,
+                                      ),
+                                    )
+                                  : pw.Image(
+                                      photo,
+                                      width: 65,
+                                      height: 85,
+                                      fit: pw.BoxFit.cover,
+                                    ),
+                            ),
+                            pw.SizedBox(height: 4),
+                            pw.Container(
+                              width: 45,
+                              height: 45,
+                              padding: const pw.EdgeInsets.all(3),
+                              decoration: pw.BoxDecoration(
+                                color: PdfColors.white,
+                                borderRadius: pw.BorderRadius.circular(5),
+                              ),
+                              child: pw.BarcodeWidget(
+                                barcode: pw.Barcode.qrCode(),
+                                data: qrData,
+                                width: 39,
+                                height: 39,
+                                color: cardBg,
+                                drawText: false,
+                              ),
+                            ),
+                            pw.SizedBox(height: 2),
+                            _text(
+                              'SCAN MEMBRE',
+                              size: 4.1,
+                              bold: true,
+                              color: cardMuted,
+                              maxLines: 1,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    pw.Widget backCard() => cardShell(
+      child: pw.Stack(
+        children: [
+          pw.Positioned(
+            top: 0,
+            right: 0,
+            child: pw.Container(
+              width: 118,
+              height: 118,
+              decoration: const pw.BoxDecoration(
+                color: cardPanel,
+                shape: pw.BoxShape.circle,
+              ),
+            ),
+          ),
+          pw.Positioned(
+            bottom: 0,
+            left: 0,
+            child: pw.Container(
+              width: 90,
+              height: 90,
+              decoration: const pw.BoxDecoration(
+                color: PdfColor.fromInt(0xFF08162C),
+                shape: pw.BoxShape.circle,
+              ),
+            ),
+          ),
+          pw.Positioned.fill(
+            child: pw.Padding(
+              padding: const pw.EdgeInsets.all(13),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+                children: [
+                  header(badge: 'AUTHENTIQUE'),
+                  pw.SizedBox(height: 8),
+                  _text(
+                    'CONTACT & INFORMATIONS',
+                    size: 6,
+                    bold: true,
+                    color: cardCyan,
+                    maxLines: 1,
+                  ),
+                  pw.SizedBox(height: 5),
+                  if (address.isNotEmpty)
+                    backLine('SIÈGE SOCIAL', address),
+                  if (phone.isNotEmpty) backLine('TÉLÉPHONE', phone),
+                  if (email.isNotEmpty) backLine('E-MAIL', email),
+                  if (website.isNotEmpty) backLine('SITE WEB', website),
+                  if (employeePhone.isNotEmpty)
+                    backLine('TITULAIRE', employeePhone),
+                  pw.SizedBox(height: 4),
+                  pw.Container(
+                    padding: const pw.EdgeInsets.all(7),
+                    decoration: pw.BoxDecoration(
+                      color: cardPanel,
+                      borderRadius: pw.BorderRadius.circular(6),
+                      border: pw.Border.all(color: cardLine, width: 0.6),
+                    ),
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        _text(
+                          'CONDITIONS D’UTILISATION',
+                          size: 5,
+                          bold: true,
+                          color: cardCyan,
+                          maxLines: 1,
+                        ),
+                        pw.SizedBox(height: 2),
+                        _text(
+                          'Cette carte est strictement personnelle. Elle doit être présentée sur demande. En cas de perte ou de vol, contactez immédiatement la Direction Générale de VisionX.',
+                          size: 5,
+                          color: cardText,
+                          maxLines: 3,
+                        ),
+                      ],
+                    ),
+                  ),
+                  pw.Spacer(),
+                  pw.Row(
+                    crossAxisAlignment: pw.CrossAxisAlignment.end,
+                    children: [
+                      pw.Expanded(
+                        child: pw.Column(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            _text(
+                              'Le Directeur Général',
+                              size: 4.6,
+                              color: cardMuted,
+                              maxLines: 1,
+                            ),
+                            pw.SizedBox(height: 12),
+                            pw.Container(
+                              width: 74,
+                              height: 0.6,
+                              color: cardMuted,
+                            ),
+                          ],
+                        ),
+                      ),
+                      pw.Container(
+                        width: 66,
+                        height: 34,
+                        alignment: pw.Alignment.center,
+                        decoration: pw.BoxDecoration(
+                          color: cardPanel,
+                          borderRadius: pw.BorderRadius.circular(4),
+                          border: pw.Border.all(color: cardBlue, width: 0.7),
+                        ),
+                        child: _text(
+                          'VISIONX\nDIRECTION GÉNÉRALE',
+                          size: 4.1,
+                          bold: true,
+                          color: cardCyan,
+                          align: pw.TextAlign.center,
+                          maxLines: 2,
+                        ),
+                      ),
+                    ],
+                  ),
+                  pw.SizedBox(height: 5),
+                  pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: pw.BoxDecoration(
+                      color: cardBlue,
+                      borderRadius: pw.BorderRadius.circular(4),
+                    ),
+                    child: pw.Row(
+                      children: [
+                        _text(
+                          '${settings.companyName} - Innover pour grandir',
+                          size: 4.6,
+                          bold: true,
+                          color: PdfColors.white,
+                          maxLines: 1,
+                        ),
+                        pw.Spacer(),
+                        _text(
+                          matricule,
+                          size: 4.6,
+                          bold: true,
+                          color: PdfColors.white,
+                          maxLines: 1,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final document = pw.Document(
+      theme: _theme,
+      title: 'Carte de membre - $fullName',
+    );
+    document.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4.landscape,
+        margin: const pw.EdgeInsets.all(28),
+        build: (context) => pw.Column(
+          children: [
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.center,
+              children: [
+                pw.Container(
+                  width: 28,
+                  height: 28,
+                  padding: const pw.EdgeInsets.all(4),
+                  decoration: pw.BoxDecoration(
+                    color: _night,
+                    borderRadius: pw.BorderRadius.circular(7),
+                  ),
+                  child: pw.Image(logo, fit: pw.BoxFit.contain),
+                ),
+                pw.SizedBox(width: 8),
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    _text(
+                      'CARTE DE MEMBRE',
+                      size: 13,
+                      bold: true,
+                      color: _deepBlue,
+                      maxLines: 1,
+                    ),
+                    _text(
+                      '$fullName - $matricule',
+                      size: 7,
+                      color: _muted,
+                      maxLines: 1,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            pw.SizedBox(height: 8),
+            pw.Expanded(
+              child: pw.Center(
+                child: pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.center,
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Column(
+                      children: [
+                        _text(
+                          'RECTO',
+                          size: 7,
+                          bold: true,
+                          color: _muted,
+                          maxLines: 1,
+                        ),
+                        pw.SizedBox(height: 5),
+                        frontCard(),
+                      ],
+                    ),
+                    pw.SizedBox(width: 26),
+                    pw.Column(
+                      children: [
+                        _text(
+                          'VERSO',
+                          size: 7,
+                          bold: true,
+                          color: _muted,
+                          maxLines: 1,
+                        ),
+                        pw.SizedBox(height: 5),
+                        backCard(),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 6,
+              ),
+              decoration: pw.BoxDecoration(
+                color: _soft,
+                borderRadius: pw.BorderRadius.circular(4),
+                border: pw.Border.all(color: _line, width: 0.6),
+              ),
+              child: _text(
+                'Carte de membre $fullName - $matricule • Document interne ${settings.companyName} • Imprimer sur papier cartonné ou support PVC puis découper le long des contours.',
+                size: 6.5,
+                color: _muted,
+                align: pw.TextAlign.center,
+                maxLines: 2,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return document.save();
+  }
+
+  static Future<void> printMemberCard({
+    required AppUser user,
+    required AppSettings settings,
+  }) => _preview(
+    'Carte de membre - ${user.name}',
+    () => buildMemberCard(user: user, settings: settings),
+  );
 }

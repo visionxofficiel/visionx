@@ -163,6 +163,43 @@ class AppStore extends ChangeNotifier {
     if (users.isEmpty) {
       users = _parseList(buildSeedData()['users'], AppUser.fromJson);
     }
+    _ensureStaffDefaults();
+  }
+
+  /// Complète les fiches du personnel importées d'une ancienne version avec
+  /// un matricule, une fonction et un département exploitables sur les cartes.
+  void _ensureStaffDefaults() {
+    final used = <String>{};
+    for (final user in users) {
+      final value = user.matricule.trim().toUpperCase();
+      if (value.isNotEmpty) used.add(value);
+    }
+    for (var index = 0; index < users.length; index++) {
+      final user = users[index];
+      var updated = user;
+      var changed = false;
+      if (updated.jobTitle.trim().isEmpty) {
+        updated = updated.copyWith(jobTitle: updated.role.defaultJobTitle);
+        changed = true;
+      }
+      if (updated.department.trim().isEmpty) {
+        updated = updated.copyWith(department: updated.role.defaultDepartment);
+        changed = true;
+      }
+      if (updated.matricule.trim().isEmpty) {
+        final year = updated.createdAt.year;
+        var sequence = 1;
+        String candidate;
+        do {
+          candidate = 'VX-$year-${sequence.toString().padLeft(3, '0')}';
+          sequence++;
+        } while (used.contains(candidate.toUpperCase()));
+        used.add(candidate.toUpperCase());
+        updated = updated.copyWith(matricule: candidate);
+        changed = true;
+      }
+      if (changed) users[index] = updated;
+    }
   }
 
   List<T> _parseList<T>(
@@ -648,6 +685,10 @@ class AppStore extends ChangeNotifier {
     required String password,
     required UserRole role,
     String phone = '',
+    String jobTitle = '',
+    String department = '',
+    String matricule = '',
+    String photoData = '',
   }) {
     _requireAdmin();
     if (name.trim().isEmpty) throw StateError('Le nom est obligatoire.');
@@ -660,6 +701,12 @@ class AppStore extends ChangeNotifier {
     if (password.trim().length < 4) {
       throw StateError('Le mot de passe doit contenir au moins 4 caractères.');
     }
+    final normalizedMatricule = matricule.trim().isEmpty
+        ? nextMatricule()
+        : matricule.trim();
+    if (matriculeTaken(normalizedMatricule)) {
+      throw StateError('Ce matricule est déjà attribué à un membre.');
+    }
     final user = AppUser(
       id: _id('user'),
       name: name.trim(),
@@ -667,6 +714,14 @@ class AppStore extends ChangeNotifier {
       passwordHash: hashPassword(password),
       role: role,
       phone: phone.trim(),
+      jobTitle: jobTitle.trim().isEmpty
+          ? role.defaultJobTitle
+          : jobTitle.trim(),
+      department: department.trim().isEmpty
+          ? role.defaultDepartment
+          : department.trim(),
+      matricule: normalizedMatricule,
+      photoData: photoData.trim(),
       createdAt: DateTime.now(),
     );
     users.add(user);
@@ -699,6 +754,14 @@ class AppStore extends ChangeNotifier {
     if (usernameTaken(user.username, exceptId: user.id)) {
       throw StateError('Ce nom d’utilisateur est déjà utilisé.');
     }
+    final normalizedMatricule = user.matricule.trim().isEmpty
+        ? (existing.matricule.trim().isEmpty
+              ? nextMatricule()
+              : existing.matricule.trim())
+        : user.matricule.trim();
+    if (matriculeTaken(normalizedMatricule, exceptId: user.id)) {
+      throw StateError('Ce matricule est déjà attribué à un membre.');
+    }
     var hash = user.passwordHash;
     if (newPassword != null && newPassword.trim().isNotEmpty) {
       if (newPassword.trim().length < 4) {
@@ -711,7 +774,16 @@ class AppStore extends ChangeNotifier {
         unawaited(_syncCloudPassword(newPassword));
       }
     }
-    final updated = user.copyWith(passwordHash: hash);
+    final updated = user.copyWith(
+      passwordHash: hash,
+      jobTitle: user.jobTitle.trim().isEmpty
+          ? user.role.defaultJobTitle
+          : user.jobTitle.trim(),
+      department: user.department.trim().isEmpty
+          ? user.role.defaultDepartment
+          : user.department.trim(),
+      matricule: normalizedMatricule,
+    );
     users[index] = updated;
     if (currentUser?.id == updated.id) currentUser = updated;
     _touch(
@@ -720,6 +792,40 @@ class AppStore extends ChangeNotifier {
       details: '${updated.name} • ${updated.role.label}',
     );
     return updated;
+  }
+
+  bool matriculeTaken(String matricule, {String? exceptId}) {
+    final normalized = matricule.trim().toUpperCase();
+    if (normalized.isEmpty) return false;
+    return users.any(
+      (user) =>
+          user.matricule.trim().toUpperCase() == normalized &&
+          user.id != exceptId,
+    );
+  }
+
+  /// Prochain matricule libre pour l'année en cours.
+  String nextMatricule() {
+    final year = DateTime.now().year;
+    final prefix = 'VX-$year-';
+    var max = 0;
+    for (final user in users) {
+      final value = user.matricule.trim().toUpperCase();
+      if (!value.startsWith(prefix)) continue;
+      final sequence = int.tryParse(value.substring(prefix.length));
+      if (sequence != null && sequence > max) max = sequence;
+    }
+    return '$prefix${(max + 1).toString().padLeft(3, '0')}';
+  }
+
+  /// Trace la génération d'une carte de membre dans le journal d'audit.
+  void logMemberCardGeneration(AppUser user) {
+    _requireAdmin();
+    _touch(
+      module: 'Personnel',
+      action: 'Carte de membre',
+      details: '${user.name} • ${user.matricule}',
+    );
   }
 
   void setUserActive(String id, bool active) {

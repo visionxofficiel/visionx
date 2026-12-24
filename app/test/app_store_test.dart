@@ -315,6 +315,63 @@ void main() {
     });
   });
 
+  group('Personnel & cartes de membre', () {
+    test('la fiche membre conserve la photo et génère une carte PDF', () async {
+      await store.login('dg', 'visionx');
+      final photoData =
+          'data:image/png;base64,${base64Encode(File('assets/visionx-mark.png').readAsBytesSync())}';
+      final created = store.addUser(
+        name: 'Vincent CIZUNGU',
+        username: 'vincent',
+        password: 'visionx',
+        role: UserRole.chefTravaux,
+        phone: '+243 898 295 448',
+        jobTitle: 'Chef des Projets et Caisse',
+        department: 'Projets & Finance',
+        photoData: photoData,
+      );
+      expect(created.matricule, matches(RegExp(r'^VX-\d{4}-\d{3}$')));
+      expect(created.photoData, photoData);
+      expect(created.jobTitle, 'Chef des Projets et Caisse');
+
+      final replacement = store.updateUser(
+        created.copyWith(
+          photoData: photoData,
+          department: 'Projets & Finance',
+        ),
+      );
+      expect(replacement.photoData, photoData);
+      final otherMatricule = store.users
+          .firstWhere((user) => user.id != replacement.id)
+          .matricule;
+      expect(
+        () => store.updateUser(
+          replacement.copyWith(matricule: otherMatricule),
+        ),
+        throwsStateError,
+      );
+
+      final card = await PdfService.buildMemberCard(
+        user: replacement,
+        settings: store.settings,
+        issuedAt: DateTime(2026, 12, 11),
+      );
+      expect(card.length, greaterThan(1000));
+      expect(String.fromCharCodes(card.take(4)), '%PDF');
+
+      store.logMemberCardGeneration(replacement);
+      expect(
+        store.audits.any(
+          (entry) =>
+              entry.module == 'Personnel' &&
+              entry.action == 'Carte de membre' &&
+              entry.details.contains(replacement.matricule),
+        ),
+        isTrue,
+      );
+    });
+  });
+
   group('Formations & brevets', () {
     test('le brevet exige la note, la présence et le paiement', () async {
       await store.login('dg', 'visionx');

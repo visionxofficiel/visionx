@@ -87,6 +87,30 @@ extension UserRoleX on UserRole {
     UserRole.vendeur => 'Vente',
     UserRole.autre => 'Autre',
   };
+
+  String get defaultJobTitle => switch (this) {
+    UserRole.dg => 'Directeur Général',
+    UserRole.caissier => 'Caissier',
+    UserRole.chefTravaux => 'Chef des Travaux',
+    UserRole.secretaire => 'Secrétaire Permanent',
+    UserRole.porteParole => 'Porte-parole',
+    UserRole.formateur => 'Formateur',
+    UserRole.technicien => 'Technicien',
+    UserRole.vendeur => 'Vendeur',
+    UserRole.autre => 'Membre de l’équipe',
+  };
+
+  String get defaultDepartment => switch (this) {
+    UserRole.dg => 'Direction Générale',
+    UserRole.caissier => 'Caisse & Finance',
+    UserRole.chefTravaux => 'Projets & Travaux',
+    UserRole.secretaire => 'Secrétariat',
+    UserRole.porteParole => 'Communication',
+    UserRole.formateur => 'Formation',
+    UserRole.technicien => 'Technique',
+    UserRole.vendeur => 'Boutique & Vente',
+    UserRole.autre => 'Administration',
+  };
 }
 
 enum ClientType { particulier, entreprise, ong, administration }
@@ -278,6 +302,10 @@ class AppUser {
     required this.passwordHash,
     required this.role,
     this.phone = '',
+    this.jobTitle = '',
+    this.department = '',
+    this.matricule = '',
+    this.photoData = '',
     this.active = true,
     required this.createdAt,
   });
@@ -288,6 +316,10 @@ class AppUser {
   final String passwordHash;
   final UserRole role;
   final String phone;
+  final String jobTitle;
+  final String department;
+  final String matricule;
+  final String photoData;
   final bool active;
   final DateTime createdAt;
 
@@ -297,6 +329,10 @@ class AppUser {
     String? passwordHash,
     UserRole? role,
     String? phone,
+    String? jobTitle,
+    String? department,
+    String? matricule,
+    String? photoData,
     bool? active,
   }) {
     return AppUser(
@@ -306,6 +342,10 @@ class AppUser {
       passwordHash: passwordHash ?? this.passwordHash,
       role: role ?? this.role,
       phone: phone ?? this.phone,
+      jobTitle: jobTitle ?? this.jobTitle,
+      department: department ?? this.department,
+      matricule: matricule ?? this.matricule,
+      photoData: photoData ?? this.photoData,
       active: active ?? this.active,
       createdAt: createdAt,
     );
@@ -318,6 +358,10 @@ class AppUser {
     'passwordHash': passwordHash,
     'role': role.name,
     'phone': phone,
+    'jobTitle': jobTitle,
+    'department': department,
+    'matricule': matricule,
+    'photoData': photoData,
     'active': active,
     'createdAt': createdAt.toIso8601String(),
   };
@@ -329,6 +373,10 @@ class AppUser {
     passwordHash: _string(json['passwordHash']),
     role: _enumValue(UserRole.values, json['role'], UserRole.autre),
     phone: _string(json['phone']),
+    jobTitle: _string(json['jobTitle']),
+    department: _string(json['department']),
+    matricule: _string(json['matricule']),
+    photoData: _string(json['photoData']),
     active: json['active'] == null ? true : _bool(json['active']),
     createdAt: _date(json['createdAt']),
   );

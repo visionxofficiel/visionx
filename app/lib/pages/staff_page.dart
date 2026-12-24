@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +10,7 @@ import '../core/formatters.dart';
 import '../core/theme.dart';
 import '../data/app_store.dart';
 import '../models/models.dart';
+import '../services/pdf_service.dart';
 import '../widgets/common.dart';
 import '../widgets/forms.dart';
 
@@ -58,7 +63,7 @@ class _StaffPageState extends State<StaffPage> {
         PageHeader(
           title: isAdmin ? 'Personnel' : 'Ma fiche personnel',
           subtitle: isAdmin
-              ? 'Gérez les comptes de l’équipe et leurs périmètres de service.'
+              ? 'Gérez les comptes de l’équipe, leurs périmètres de service et leurs cartes de membre.'
               : 'Votre profil, vos accès et votre mot de passe. Les actions restent nominatives dans le journal.',
           actions: [
             if (isAdmin)
@@ -204,6 +209,7 @@ class _StaffPageState extends State<StaffPage> {
                     isMe: store.currentUser?.id == user.id,
                     canManage: isAdmin,
                     onEdit: () => _openForm(context, user: user),
+                    onCard: isAdmin ? () => _generateCard(context, user) : null,
                     onPassword: () => _resetPassword(context, user),
                     onToggle: isAdmin ? () => _toggle(context, user) : null,
                     onDelete: isAdmin ? () => _delete(context, user) : null,
@@ -251,6 +257,54 @@ class _StaffPageState extends State<StaffPage> {
       context,
       user == null ? 'Utilisateur créé.' : 'Utilisateur mis à jour.',
     );
+  }
+
+  Future<void> _generateCard(BuildContext context, AppUser user) async {
+    final store = context.read<AppStore>();
+    if (!store.isAdmin) return;
+    var target = user;
+    if (target.photoData.trim().isEmpty) {
+      final addPhoto = await showConfirmDialog(
+        context,
+        title: 'Photo passeport requise',
+        message:
+            'Ajoutez la photo passeport de ${user.name} pour générer sa carte de membre.',
+        confirmLabel: 'Ajouter la photo',
+      );
+      if (!addPhoto || !context.mounted) return;
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (_) => _UserFormDialog(user: target),
+      );
+      if (saved != true || !context.mounted) return;
+      final matches = store.users.where((item) => item.id == user.id);
+      if (matches.isEmpty) return;
+      target = matches.first;
+      if (target.photoData.trim().isEmpty) {
+        showAppSnack(
+          context,
+          'La photo passeport est nécessaire pour générer la carte.',
+          error: true,
+        );
+        return;
+      }
+    }
+    try {
+      await PdfService.printMemberCard(
+        user: target,
+        settings: store.settings,
+      );
+      store.logMemberCardGeneration(target);
+      if (!context.mounted) return;
+      showAppSnack(context, 'Carte de membre de ${target.name} générée.');
+    } catch (error) {
+      if (!context.mounted) return;
+      showAppSnack(
+        context,
+        'Impossible de générer la carte de membre : $error',
+        error: true,
+      );
+    }
   }
 
   Future<void> _resetPassword(BuildContext context, AppUser user) async {
@@ -304,6 +358,7 @@ class _UserRow extends StatelessWidget {
     required this.canManage,
     required this.onEdit,
     required this.onPassword,
+    this.onCard,
     this.onToggle,
     this.onDelete,
   });
@@ -313,6 +368,7 @@ class _UserRow extends StatelessWidget {
   final bool canManage;
   final VoidCallback onEdit;
   final VoidCallback onPassword;
+  final VoidCallback? onCard;
   final VoidCallback? onToggle;
   final VoidCallback? onDelete;
 
@@ -353,6 +409,8 @@ class _UserRow extends StatelessWidget {
                 ),
                 Text(
                   '@${user.username} • ${user.role.label}'
+                  '${user.jobTitle.trim().isEmpty ? '' : ' • ${user.jobTitle}'}'
+                  '${user.matricule.trim().isEmpty ? '' : ' • ${user.matricule}'}'
                   '${user.phone.trim().isEmpty ? '' : ' • ${user.phone}'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -361,6 +419,21 @@ class _UserRow extends StatelessWidget {
                     fontSize: 9.5,
                   ),
                 ),
+                if (onCard != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: OutlinedButton.icon(
+                      onPressed: onCard,
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 9),
+                        minimumSize: const Size(0, 28),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      icon: const Icon(Icons.badge_outlined, size: 16),
+                      label: const Text('Carte de membre'),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -385,6 +458,8 @@ class _UserRow extends StatelessWidget {
               switch (value) {
                 case 'edit':
                   onEdit();
+                case 'card':
+                  onCard?.call();
                 case 'password':
                   onPassword();
                 case 'toggle':
@@ -403,6 +478,16 @@ class _UserRow extends StatelessWidget {
                   title: Text('Modifier'),
                 ),
               ),
+              if (canManage && onCard != null)
+                const PopupMenuItem(
+                  value: 'card',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.badge_outlined, size: 18),
+                    title: Text('Carte de membre (PDF)'),
+                  ),
+                ),
               const PopupMenuItem(
                 value: 'password',
                 child: ListTile(
@@ -541,21 +626,43 @@ class _UserFormDialogState extends State<_UserFormDialog> {
   late final TextEditingController _name;
   late final TextEditingController _username;
   late final TextEditingController _phone;
+  late final TextEditingController _jobTitle;
+  late final TextEditingController _department;
+  late final TextEditingController _matricule;
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   late UserRole _role;
   late bool _active;
+  String _photoData = '';
   String? _error;
 
   @override
   void initState() {
     super.initState();
     final user = widget.user;
+    final role = user?.role ?? UserRole.caissier;
+    final existingJob = user?.jobTitle.trim() ?? '';
+    final existingDepartment = user?.department.trim() ?? '';
+    final existingMatricule = user?.matricule.trim() ?? '';
     _name = TextEditingController(text: user?.name ?? '');
     _username = TextEditingController(text: user?.username ?? '');
     _phone = TextEditingController(text: user?.phone ?? '');
-    _role = user?.role ?? UserRole.caissier;
+    _role = role;
+    _jobTitle = TextEditingController(
+      text: existingJob.isEmpty ? role.defaultJobTitle : existingJob,
+    );
+    _department = TextEditingController(
+      text: existingDepartment.isEmpty
+          ? role.defaultDepartment
+          : existingDepartment,
+    );
+    _matricule = TextEditingController(
+      text: existingMatricule.isEmpty
+          ? context.read<AppStore>().nextMatricule()
+          : existingMatricule,
+    );
     _active = user?.active ?? true;
+    _photoData = user?.photoData ?? '';
   }
 
   @override
@@ -563,9 +670,51 @@ class _UserFormDialogState extends State<_UserFormDialog> {
     _name.dispose();
     _username.dispose();
     _phone.dispose();
+    _jobTitle.dispose();
+    _department.dispose();
+    _matricule.dispose();
     _password.dispose();
     _confirm.dispose();
     super.dispose();
+  }
+
+  Uint8List? _photoBytes() {
+    final value = _photoData.trim();
+    if (value.isEmpty) return null;
+    final comma = value.indexOf(',');
+    final raw = value.startsWith('data:') && comma >= 0
+        ? value.substring(comma + 1)
+        : value;
+    try {
+      return base64Decode(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _pickPhoto() async {
+    try {
+      const typeGroup = XTypeGroup(
+        label: 'Photo passeport',
+        extensions: ['jpg', 'jpeg', 'png'],
+        mimeTypes: ['image/jpeg', 'image/png'],
+      );
+      final file = await openFile(acceptedTypeGroups: [typeGroup]);
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (bytes.length > 1200000) {
+        setState(() => _error = 'La photo doit faire moins de 1,2 Mo.');
+        return;
+      }
+      final name = file.name.toLowerCase();
+      final mime = name.endsWith('.png') ? 'image/png' : 'image/jpeg';
+      setState(() {
+        _photoData = 'data:$mime;base64,${base64Encode(bytes)}';
+        _error = null;
+      });
+    } catch (error) {
+      setState(() => _error = 'Impossible de lire cette photo : $error');
+    }
   }
 
   void _save() {
@@ -588,15 +737,30 @@ class _UserFormDialogState extends State<_UserFormDialog> {
           password: _password.text,
           role: _role,
           phone: _phone.text,
+          jobTitle: _jobTitle.text,
+          department: _department.text,
+          matricule: _matricule.text,
+          photoData: _photoData,
         );
       } else {
         final existing = widget.user!;
+        final isAdmin = store.isAdmin;
         store.updateUser(
           existing.copyWith(
             name: _name.text.trim(),
             username: _username.text.trim(),
             role: _role,
             phone: _phone.text.trim(),
+            jobTitle: isAdmin
+                ? _jobTitle.text.trim()
+                : existing.jobTitle.trim(),
+            department: isAdmin
+                ? _department.text.trim()
+                : existing.department.trim(),
+            matricule: isAdmin
+                ? _matricule.text.trim()
+                : existing.matricule.trim(),
+            photoData: _photoData,
             active: _active,
           ),
           newPassword: _password.text.trim().isEmpty ? null : _password.text,
@@ -611,7 +775,9 @@ class _UserFormDialogState extends State<_UserFormDialog> {
   @override
   Widget build(BuildContext context) {
     final isNew = widget.user == null;
-    final isAdmin = context.watch<AppStore>().isAdmin;
+    final store = context.watch<AppStore>();
+    final isAdmin = store.isAdmin;
+    final theme = Theme.of(context);
     return AppDialog(
       title: isNew
           ? 'Nouvel utilisateur'
@@ -665,7 +831,20 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                       DropdownMenuItem(value: role, child: Text(role.label)),
                   ],
                   onChanged: (value) {
-                    if (value != null) setState(() => _role = value);
+                    if (value == null) return;
+                    setState(() {
+                      final previous = _role;
+                      _role = value;
+                      if (_jobTitle.text.trim().isEmpty ||
+                          _jobTitle.text.trim() == previous.defaultJobTitle) {
+                        _jobTitle.text = value.defaultJobTitle;
+                      }
+                      if (_department.text.trim().isEmpty ||
+                          _department.text.trim() ==
+                              previous.defaultDepartment) {
+                        _department.text = value.defaultDepartment;
+                      }
+                    });
                   },
                 )
               else
@@ -682,6 +861,156 @@ class _UserFormDialogState extends State<_UserFormDialog> {
                   prefixIcon: Icon(Icons.phone_outlined, size: 19),
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'CARTE DE MEMBRE',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.7,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 84,
+                height: 108,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.35,
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: theme.colorScheme.outlineVariant.withValues(
+                      alpha: 0.6,
+                    ),
+                  ),
+                ),
+                child: _photoBytes() == null
+                    ? Icon(
+                        Icons.person_outline_rounded,
+                        size: 38,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      )
+                    : Image.memory(
+                        _photoBytes()!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Icon(
+                          Icons.broken_image_outlined,
+                          size: 32,
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Photo passeport',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Photo récente sur fond clair, imprimée sur la carte de '
+                      'membre. Formats JPG ou PNG, 1,2 Mo maximum.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _pickPhoto,
+                          icon: Icon(
+                            _photoBytes() == null
+                                ? Icons.add_photo_alternate_outlined
+                                : Icons.photo_camera_back_outlined,
+                            size: 18,
+                          ),
+                          label: Text(
+                            _photoBytes() == null
+                                ? 'Ajouter la photo'
+                                : 'Modifier la photo',
+                          ),
+                        ),
+                        if (_photoBytes() != null)
+                          TextButton.icon(
+                            onPressed: () => setState(() => _photoData = ''),
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
+                            ),
+                            label: const Text('Retirer'),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          FormGrid(
+            children: [
+              if (isAdmin)
+                TextField(
+                  controller: _jobTitle,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Fonction',
+                    helperText: 'Affichée sur la carte de membre',
+                    prefixIcon: Icon(Icons.badge_outlined, size: 19),
+                  ),
+                )
+              else
+                LabelValue(
+                  label: 'Fonction',
+                  value: _jobTitle.text,
+                  icon: Icons.badge_outlined,
+                ),
+              if (isAdmin)
+                TextField(
+                  controller: _department,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Département',
+                    prefixIcon: Icon(Icons.apartment_rounded, size: 19),
+                  ),
+                )
+              else
+                LabelValue(
+                  label: 'Département',
+                  value: _department.text,
+                  icon: Icons.apartment_rounded,
+                ),
+              if (isAdmin)
+                TextField(
+                  controller: _matricule,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: const InputDecoration(
+                    labelText: 'Matricule',
+                    helperText: 'Identifiant unique de la carte',
+                    prefixIcon: Icon(Icons.numbers_rounded, size: 19),
+                  ),
+                )
+              else
+                LabelValue(
+                  label: 'Matricule',
+                  value: _matricule.text,
+                  icon: Icons.numbers_rounded,
+                ),
             ],
           ),
           const SizedBox(height: 14),
